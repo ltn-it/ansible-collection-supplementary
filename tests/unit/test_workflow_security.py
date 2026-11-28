@@ -813,7 +813,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertEqual(
                 "ltn-it/modulix-validation/.github/workflows/"
                 "collection-quality-profile-isolated.yml@"
-                "fd6390a56ad697555353cdcccfb50de8af256d49",
+                "e7e78982b817fdcee1046a17b24923fc52d02fc5",
                 delegated["uses"],
             )
             self.assertNotIn("environment-name", delegated["with"])
@@ -905,6 +905,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         prelease_c29_before = "87e2542ed25827982daee69511fc3b83e4d63a43"
         closed_c30_before = "25bd401d56395e468609ba89d8b2088a2aae9664"
         sealed_c31_before = "9acadd64b6378d376c9dfe89d9c5c1b449fdeee6"
+        closed_c32_before = "d8d53f28d22aa7de9393d35db0a8ab219450d4c2"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -917,6 +918,19 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": closed_c32_before}, True),
+            (
+                {
+                    "event.before": closed_c32_before,
+                    "actor": "litdeg",
+                    "actor_id": "247824904",
+                    "triggering_actor": "litdeg",
+                },
+                True,
+            ),
+            ({"event.before": closed_c32_before[:-1] + "7"}, False),
+            ({"event.before": closed_c32_before, "run_attempt": "2"}, False),
+            ({"event.before": closed_c32_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": sealed_c31_before}, True),
             (
                 {
@@ -1361,6 +1375,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     prelease_c29_before,
                     closed_c30_before,
                     sealed_c31_before,
+                    closed_c32_before,
                 ],
                 windows,
             )
