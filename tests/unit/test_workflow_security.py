@@ -1399,6 +1399,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c33_before,
                     prelease_c34_before,
                     sealed_prelease_c35_before,
+                    tiny_failure_c36_before,
                 ],
                 windows,
             )
