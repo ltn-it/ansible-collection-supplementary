@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    keycloak - Run Tiny Ansible modules through Incus stdin to avoid failures
+    during SFTP module staging.
