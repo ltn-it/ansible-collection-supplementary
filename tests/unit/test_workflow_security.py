@@ -813,7 +813,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertEqual(
                 "ltn-it/modulix-validation/.github/workflows/"
                 "collection-quality-profile-isolated.yml@"
-                "9b63c37c75278e28469d58bc681acc10df1926be",
+                "98419337ff98b24931850e42923fcd46ecfa843c",
                 delegated["uses"],
             )
             self.assertNotIn("environment-name", delegated["with"])
@@ -908,6 +908,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         closed_c32_before = "d8d53f28d22aa7de9393d35db0a8ab219450d4c2"
         closed_c33_before = "068cd546f58ff6f4cf3a5a5685e85ce066911650"
         prelease_c34_before = "949fc8d2296cc9f434b7d30626c5bb0353538116"
+        sealed_prelease_c35_before = "9f140a5f2cc6c50d49da791513c46b5ede56b3f9"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -920,6 +921,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": sealed_prelease_c35_before}, True),
+            ({"event.before": sealed_prelease_c35_before[:-1] + "7"}, False),
+            ({"event.before": sealed_prelease_c35_before, "run_attempt": "2"}, False),
+            ({"event.before": sealed_prelease_c35_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_c34_before}, True),
             ({"event.before": prelease_c34_before[:-1] + "7"}, False),
             ({"event.before": prelease_c34_before, "run_attempt": "2"}, False),
@@ -1388,6 +1393,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c32_before,
                     closed_c33_before,
                     prelease_c34_before,
+                    sealed_prelease_c35_before,
                 ],
                 windows,
             )
