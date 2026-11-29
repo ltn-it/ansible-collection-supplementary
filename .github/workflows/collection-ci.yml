@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  G06_VALIDATION_CONTROLLER_SHA: 98419337ff98b24931850e42923fcd46ecfa843c
+  G06_VALIDATION_CONTROLLER_SHA: f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
   PYTHON_VERSION: "3.11"
   ANSIBLE_CORE_VERSION: "2.18.18"
   COLLECTION_NAMESPACE: lit
@@ -819,7 +819,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@98419337ff98b24931850e42923fcd46ecfa843c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
     with:
       profile: heavy
       matrix-json: ${{ needs.quality-matrix.outputs.heavy }}
@@ -867,7 +867,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@98419337ff98b24931850e42923fcd46ecfa843c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
     with:
       profile: application_acceptance
       matrix-json: ${{ needs.quality-matrix.outputs.acceptance }}
@@ -939,7 +939,8 @@ jobs:
        github.event.before == 'd8d53f28d22aa7de9393d35db0a8ab219450d4c2' ||
        github.event.before == '068cd546f58ff6f4cf3a5a5685e85ce066911650' ||
        github.event.before == '949fc8d2296cc9f434b7d30626c5bb0353538116' ||
-       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9') &&
+       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9' ||
+       github.event.before == 'b4d1127e8d0a06f191ab9db418ab974b42921f55') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -950,7 +951,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@98419337ff98b24931850e42923fcd46ecfa843c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
     with:
       profile: operating
       operating-case: failure
@@ -999,7 +1000,8 @@ jobs:
        github.event.before == 'd8d53f28d22aa7de9393d35db0a8ab219450d4c2' ||
        github.event.before == '068cd546f58ff6f4cf3a5a5685e85ce066911650' ||
        github.event.before == '949fc8d2296cc9f434b7d30626c5bb0353538116' ||
-       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9') &&
+       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9' ||
+       github.event.before == 'b4d1127e8d0a06f191ab9db418ab974b42921f55') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1010,7 +1012,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@98419337ff98b24931850e42923fcd46ecfa843c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1059,7 +1061,8 @@ jobs:
        github.event.before == 'd8d53f28d22aa7de9393d35db0a8ab219450d4c2' ||
        github.event.before == '068cd546f58ff6f4cf3a5a5685e85ce066911650' ||
        github.event.before == '949fc8d2296cc9f434b7d30626c5bb0353538116' ||
-       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9') &&
+       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9' ||
+       github.event.before == 'b4d1127e8d0a06f191ab9db418ab974b42921f55') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1070,7 +1073,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@98419337ff98b24931850e42923fcd46ecfa843c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@f2435f70bcc3a896b5ca36618db7d8cb8f8d6b97
     with:
       profile: operating
       operating-case: expiry-controller-loss
