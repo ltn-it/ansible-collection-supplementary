@@ -1381,6 +1381,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c30_before,
                     sealed_c31_before,
                     closed_c32_before,
+                    closed_c33_before,
                 ],
                 windows,
             )
