@@ -945,7 +945,8 @@ jobs:
        github.event.before == '2c0c0e793ad293cc87caf1d326fa6314138cde5a' ||
        github.event.before == '2db7fb14e69b76643e166f38682c70a63d8e9d3f' ||
        github.event.before == 'f8c7554b3eccf17df1c99585efc01bacbe88cbc7' ||
-       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c') &&
+       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c' ||
+       github.event.before == 'c84283d05ec04bdee94ebf71093903d88dbc0a23') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1011,7 +1012,8 @@ jobs:
        github.event.before == '2c0c0e793ad293cc87caf1d326fa6314138cde5a' ||
        github.event.before == '2db7fb14e69b76643e166f38682c70a63d8e9d3f' ||
        github.event.before == 'f8c7554b3eccf17df1c99585efc01bacbe88cbc7' ||
-       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c') &&
+       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c' ||
+       github.event.before == 'c84283d05ec04bdee94ebf71093903d88dbc0a23') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1077,7 +1079,8 @@ jobs:
        github.event.before == '2c0c0e793ad293cc87caf1d326fa6314138cde5a' ||
        github.event.before == '2db7fb14e69b76643e166f38682c70a63d8e9d3f' ||
        github.event.before == 'f8c7554b3eccf17df1c99585efc01bacbe88cbc7' ||
-       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c') &&
+       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c' ||
+       github.event.before == 'c84283d05ec04bdee94ebf71093903d88dbc0a23') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
