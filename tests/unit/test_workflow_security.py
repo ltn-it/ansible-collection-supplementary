@@ -813,7 +813,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertEqual(
                 "ltn-it/modulix-validation/.github/workflows/"
                 "collection-quality-profile-isolated.yml@"
-                "2f262da9a31fc4d787ec5be74001daba7feeb06d",
+                "8e2254fca9174addba2c73133ee3f1844bc55181",
                 delegated["uses"],
             )
             self.assertNotIn("environment-name", delegated["with"])
