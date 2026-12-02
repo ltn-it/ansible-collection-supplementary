@@ -100,28 +100,14 @@
             group: root
             mode: "0700"
 
-        - name: Verify the source-bound Python and Chrome package inventory
+        - name: Verify and install the source-bound Python and Chrome Debian packages without downloads
           ansible.builtin.command:
             argv:
               - /usr/bin/python3
               - "{{ keycloak_acceptance_root }}/offline_supply.py"
-              - packages
+              - install
               - "{{ keycloak_acceptance_supply }}"
               - "{{ lookup('ansible.builtin.env', 'QUALITY_SOURCE_SHA') }}"
-          register: keycloak_acceptance_offline_packages
-          changed_when: false
-
-        - name: Install the supplied Debian package closure without downloads
-          ansible.builtin.command:
-            argv: >-
-              {{
-                ['/usr/bin/apt-get', '-y', '--no-download', '--no-remove', '--no-install-recommends',
-                 '-o', 'Dir::Etc::sourcelist=/dev/null', '-o', 'Dir::Etc::sourceparts=/dev/null',
-                 'install'] + (keycloak_acceptance_offline_packages.stdout | from_json)
-              }}
-          environment:
-            DEBIAN_FRONTEND: noninteractive
-            LC_ALL: C
           register: keycloak_acceptance_offline_install
           changed_when: "'0 upgraded, 0 newly installed' not in keycloak_acceptance_offline_install.stdout"
 

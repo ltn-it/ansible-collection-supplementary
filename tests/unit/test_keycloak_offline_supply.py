@@ -25,7 +25,7 @@ class OfflineAcceptanceSupplyTests(unittest.TestCase):
         self.directory = self.enterContext(tempfile.TemporaryDirectory())
         self.root = Path(self.directory)
         self.wheel = self.root / "wheels" / "fixture-1.0-py3-none-any.whl"
-        self.package = self.root / "debs" / supply.BROWSER_PACKAGE
+        self.package = self.root / "debs" / "google-chrome-stable_150.0.7871.125-1_amd64.deb"
         for path in (self.wheel, self.package):
             path.parent.mkdir(mode=0o700)
             path.write_bytes(b"synthetic authenticated package")
@@ -99,6 +99,32 @@ class OfflineAcceptanceSupplyTests(unittest.TestCase):
         ):
             supply.validate_installed_browser(self.manifest["chrome"])
 
+    def test_apt_uses_exact_cache_filenames_and_cleans_up_without_mutating_the_sealed_supply(self) -> None:
+        epoch_package = self.package.parent / "bsdutils_1%3a2.39.3-9ubuntu6.7_amd64.deb"
+        epoch_package.write_bytes(b"synthetic Ubuntu package")
+        self.manifest["debs"][epoch_package.name] = supply.digest(epoch_package)
+        checksum = self.write_manifest()
+        manifest = supply.verified_manifest(self.root, checksum, self.source)
+        observed = []
+
+        def check(argv, **kwargs):
+            self.assertIn("--no-download", argv)
+            self.assertIn("Dir::Etc::sourceparts=/dev/null", argv)
+            cache = Path(next(arg.split("=", 1)[1] for arg in argv if arg.startswith("Dir::Cache::archives=")))
+            self.assertEqual({path.name for path in cache.iterdir()}, set(manifest["debs"]))
+            self.assertEqual((cache / epoch_package.name).read_bytes(), epoch_package.read_bytes())
+            self.assertTrue(kwargs["check"])
+            observed.append(cache)
+
+        with (
+            patch.object(supply, "command", side_effect=["google-chrome-stable", "amd64", "150.0.7871.125-1"]),
+            patch.object(supply.subprocess, "run", side_effect=check),
+        ):
+            supply.install_guest_packages(self.root, manifest)
+        self.assertEqual(len(observed), 1)
+        self.assertFalse(observed[0].exists())
+        self.assertEqual(supply.verified_manifest(self.root, checksum, self.source), manifest)
+
     def test_default_and_lab_paths_join_before_the_real_browser_and_cac_checks(self) -> None:
         before = yaml.safe_load((SCENARIO / "converge.yml").read_text())[1]
         after = yaml.safe_load((SCENARIO / "verify.yml").read_text())[0]
@@ -110,9 +136,9 @@ class OfflineAcceptanceSupplyTests(unittest.TestCase):
         self.assertEqual(lab_gate["when"], lab_apt["when"])
         conditions = lab_gate["ansible.builtin.assert"]["that"]
         self.assertTrue(any("local/ansible-collection-supplementary" in item for item in conditions))
-        apt = lab_apt["block"][2]["ansible.builtin.command"]["argv"]
-        self.assertIn("--no-download", apt)
-        self.assertIn("Dir::Etc::sourceparts=/dev/null", apt)
+        apt = lab_apt["block"][1]["ansible.builtin.command"]["argv"]
+        self.assertIn("install", apt)
+        self.assertIn("{{ lookup('ansible.builtin.env', 'QUALITY_SOURCE_SHA') }}", apt)
         pip = install["Install pinned acceptance Python environment"]["ansible.builtin.pip"]
         self.assertIn("--no-index --find-links=", pip["extra_args"])
         self.assertIn("else omit", pip["extra_args"])

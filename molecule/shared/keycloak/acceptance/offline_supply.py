@@ -7,9 +7,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 SUPPLY = Path("/root/g06-lab-supply/acceptance")
@@ -17,7 +19,6 @@ CHROME = Path("/opt/google/chrome/chrome")
 HEX = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+){3}")
-BROWSER_PACKAGE = "google-chrome-stable_amd64.deb"
 PROCESS_ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
 
 
@@ -85,16 +86,60 @@ def verified_manifest(root: Path, expected_digest: str, source_sha: str) -> dict
         directory = root / family
         private(directory, directory=True)
         require({path.name for path in directory.iterdir()} == set(files), "offline package inventory changed")
+        name_pattern = r"[a-zA-Z0-9](?:[a-zA-Z0-9._+~-]|%3a){0,240}\." + suffix
         for name, expected in files.items():
             require(
-                bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._+~-]{0,240}\." + suffix, name))
+                bool(re.fullmatch(name_pattern, name))
                 and isinstance(expected, str)
                 and bool(HEX.fullmatch(expected))
                 and digest(directory / name) == expected,
                 "offline package name or digest mismatch",
             )
-    require(BROWSER_PACKAGE in manifest["debs"], "offline Chrome package is missing")
+    require(browser_package(chrome) in manifest["debs"], "offline Chrome package is missing")
     return manifest
+
+
+def browser_package(chrome: dict[str, str]) -> str:
+    return f"google-chrome-stable_{chrome['package_version']}_amd64.deb"
+
+
+def install_guest_packages(root: Path, manifest: dict[str, Any]) -> None:
+    package = root / "debs" / browser_package(manifest["chrome"])
+    require(
+        command("/usr/bin/dpkg-deb", "-f", str(package), "Package") == "google-chrome-stable"
+        and command("/usr/bin/dpkg-deb", "-f", str(package), "Architecture") == "amd64"
+        and command("/usr/bin/dpkg-deb", "-f", str(package), "Version") == manifest["chrome"]["package_version"],
+        "offline Chrome package metadata differs",
+    )
+    # APT --no-download expects its exact cache filename (including encoded
+    # epochs). Use a disposable cache, leaving the verified supply untouched.
+    with TemporaryDirectory(prefix="g06-acceptance-apt-") as directory:
+        cache = Path(directory)
+        paths = []
+        for name in sorted(manifest["debs"]):
+            local = cache / name
+            shutil.copyfile(root / "debs" / name, local)
+            paths.append(str(local))
+        subprocess.run(  # noqa: S603
+            [
+                "/usr/bin/apt-get",
+                "-y",
+                "--no-download",
+                "--no-remove",
+                "--no-install-recommends",
+                "-o",
+                f"Dir::Cache::archives={cache}",
+                "-o",
+                "Dir::Etc::sourcelist=/dev/null",
+                "-o",
+                "Dir::Etc::sourceparts=/dev/null",
+                "install",
+                *paths,
+            ],
+            check=True,
+            timeout=600,
+            env={**PROCESS_ENV, "DEBIAN_FRONTEND": "noninteractive"},
+        )
 
 
 def command(*args: str) -> str:
@@ -125,20 +170,13 @@ def validate_installed_browser(chrome: dict[str, str]) -> None:
 def main() -> int:
     require(os.geteuid() == 0, "offline supply must be verified inside the privileged guest context")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("packages", "browser"))
+    parser.add_argument("phase", choices=("install", "browser"))
     parser.add_argument("manifest_sha256")
     parser.add_argument("source_sha")
     args = parser.parse_args()
     manifest = verified_manifest(SUPPLY, args.manifest_sha256, args.source_sha)
-    if args.phase == "packages":
-        package = SUPPLY / "debs" / BROWSER_PACKAGE
-        require(
-            command("/usr/bin/dpkg-deb", "-f", str(package), "Package") == "google-chrome-stable"
-            and command("/usr/bin/dpkg-deb", "-f", str(package), "Architecture") == "amd64"
-            and command("/usr/bin/dpkg-deb", "-f", str(package), "Version") == manifest["chrome"]["package_version"],
-            "offline Chrome package metadata differs",
-        )
-        print(json.dumps([str(SUPPLY / "debs" / name) for name in sorted(manifest["debs"])]))
+    if args.phase == "install":
+        install_guest_packages(SUPPLY, manifest)
     else:
         validate_installed_browser(manifest["chrome"])
     return 0
