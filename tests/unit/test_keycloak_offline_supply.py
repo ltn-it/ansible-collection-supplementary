@@ -1,0 +1,131 @@
+"""Offline Acceptance guest supply coverage without mutating the test host."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+SCENARIO = ROOT / "molecule" / "keycloak-application-acceptance"
+SUPPLY = ROOT / "molecule" / "shared" / "keycloak" / "acceptance" / "offline_supply.py"
+SPEC = importlib.util.spec_from_file_location("keycloak_offline_supply", SUPPLY)
+assert SPEC is not None and SPEC.loader is not None
+supply = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(supply)
+
+
+class OfflineAcceptanceSupplyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.root = Path(self.directory)
+        self.wheel = self.root / "wheels" / "fixture-1.0-py3-none-any.whl"
+        self.package = self.root / "debs" / supply.BROWSER_PACKAGE
+        for path in (self.wheel, self.package):
+            path.parent.mkdir(mode=0o700)
+            path.write_bytes(b"synthetic authenticated package")
+        self.browser = self.root / "chrome"
+        self.browser.write_bytes(b"synthetic chrome executable")
+        self.source = "a" * 40
+        self.manifest = {
+            "schema": 1,
+            "source_sha": self.source,
+            "wheels": {self.wheel.name: supply.digest(self.wheel)},
+            "debs": {self.package.name: supply.digest(self.package)},
+            "chrome": {
+                "version": "150.0.7871.125",
+                "package_version": "150.0.7871.125-1",
+                "executable_sha256": supply.digest(self.browser),
+            },
+        }
+
+    def write_manifest(self) -> str:
+        path = self.root / "manifest.json"
+        path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        return supply.digest(path)
+
+    def test_supply_binds_exact_source_manifest_and_guest_package_bytes(self) -> None:
+        checksum = self.write_manifest()
+        self.assertEqual(supply.verified_manifest(self.root, checksum, self.source), self.manifest)
+        with self.assertRaisesRegex(ValueError, "does not identify this source"):
+            supply.verified_manifest(self.root, checksum, "b" * 40)
+        with self.assertRaisesRegex(ValueError, "manifest digest mismatch"):
+            supply.verified_manifest(self.root, "b" * 64, self.source)
+        self.wheel.write_bytes(b"tampered wheel")
+        with self.assertRaisesRegex(ValueError, "package name or digest mismatch"):
+            supply.verified_manifest(self.root, checksum, self.source)
+
+    def test_extra_package_and_symlink_are_denied(self) -> None:
+        checksum = self.write_manifest()
+        extra = self.package.parent / "extra.deb"
+        extra.write_bytes(b"unadmitted package")
+        with self.assertRaisesRegex(ValueError, "inventory changed"):
+            supply.verified_manifest(self.root, checksum, self.source)
+        extra.unlink()
+        self.wheel.unlink()
+        self.wheel.symlink_to(self.package)
+        with self.assertRaisesRegex(ValueError, "root-owned regular path"):
+            supply.verified_manifest(self.root, checksum, self.source)
+
+    def test_browser_requires_exact_installed_package_binary_version_and_libraries(self) -> None:
+        complete = ["amd64", "installed:150.0.7871.125-1:amd64", "Google Chrome 150.0.7871.125", "libc => /lib/libc.so"]
+        for index, observed, reason in (
+            (None, None, None),
+            (0, "arm64", "AMD64 guest"),
+            (1, "installed:150.0.7871.126-1:amd64", "package differs"),
+            (2, "Google Chrome 150.0.7871.126", "version differs"),
+            (3, "libc => not found", "libraries are incomplete"),
+        ):
+            results = complete.copy()
+            if index is not None:
+                results[index] = observed
+            with self.subTest(reason=reason), patch.object(supply, "CHROME", self.browser):
+                with patch.object(supply, "command", side_effect=results):
+                    if reason is None:
+                        supply.validate_installed_browser(self.manifest["chrome"])
+                    else:
+                        with self.assertRaisesRegex(ValueError, reason):
+                            supply.validate_installed_browser(self.manifest["chrome"])
+        self.browser.write_bytes(b"tampered browser executable")
+        with (
+            patch.object(supply, "CHROME", self.browser),
+            patch.object(supply, "command", side_effect=complete),
+            self.assertRaisesRegex(ValueError, "binary digest differs"),
+        ):
+            supply.validate_installed_browser(self.manifest["chrome"])
+
+    def test_default_and_lab_paths_join_before_the_real_browser_and_cac_checks(self) -> None:
+        before = yaml.safe_load((SCENARIO / "converge.yml").read_text())[1]
+        after = yaml.safe_load((SCENARIO / "verify.yml").read_text())[0]
+        self.assertEqual(before["vars"]["keycloak_acceptance_supply"], after["vars"]["keycloak_acceptance_supply"])
+        install = {task["name"]: task for task in before["tasks"]}
+        verify = {task["name"]: task for task in after["tasks"]}
+        lab_apt = install["Install the authenticated offline Acceptance guest packages"]
+        lab_gate = install["Require offline Acceptance supply to be bound to the private AMD64 Ubuntu lab"]
+        self.assertEqual(lab_gate["when"], lab_apt["when"])
+        conditions = lab_gate["ansible.builtin.assert"]["that"]
+        self.assertTrue(any("local/ansible-collection-supplementary" in item for item in conditions))
+        apt = lab_apt["block"][2]["ansible.builtin.command"]["argv"]
+        self.assertIn("--no-download", apt)
+        self.assertIn("Dir::Etc::sourceparts=/dev/null", apt)
+        pip = install["Install pinned acceptance Python environment"]["ansible.builtin.pip"]
+        self.assertIn("--no-index --find-links=", pip["extra_args"])
+        self.assertIn("else omit", pip["extra_args"])
+        self.assertEqual(
+            verify["Install the patched stable Chrome channel managed by Playwright"]["when"],
+            "keycloak_acceptance_supply | length == 0",
+        )
+        self.assertEqual(
+            verify["Reverify the supplied Chrome package, binary and linked libraries before browser tests"]["when"],
+            lab_apt["when"],
+        )
+        self.assertNotIn("when", verify["Inventory the exact Playwright Chromium and target operating-system packages"])
+
+
+if __name__ == "__main__":
+    unittest.main()

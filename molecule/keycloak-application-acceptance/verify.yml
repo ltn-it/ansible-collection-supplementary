@@ -5,6 +5,7 @@
   gather_facts: false
   vars:
     keycloak_acceptance_root: /opt/keycloak-acceptance
+    keycloak_acceptance_supply: "{{ lookup('ansible.builtin.env', 'G06_ACCEPTANCE_OFFLINE_SUPPLY_SHA256') }}"
     keycloak_acceptance_artifacts_remote: /var/tmp/keycloak-acceptance-artifacts
     keycloak_acceptance_artifacts_local: >-
       {{ lookup('ansible.builtin.env', 'KEYCLOAK_TEST_ARTIFACTS') | default('artifacts', true) }}
@@ -90,6 +91,7 @@
         - dependencies
 
     - name: Install the patched stable Chrome channel managed by Playwright
+      when: keycloak_acceptance_supply | length == 0
       ansible.builtin.command:
         cmd: "{{ keycloak_acceptance_root }}/venv/bin/playwright install --with-deps chrome"
       register: keycloak_acceptance_browser_install
@@ -98,6 +100,24 @@
         or 'Downloading' in keycloak_acceptance_browser_install.stderr
         or 'Installing dependencies' in keycloak_acceptance_browser_install.stdout
         or 'Installing dependencies' in keycloak_acceptance_browser_install.stderr
+
+    - name: Require offline browser verification to run in the private source lab
+      when: keycloak_acceptance_supply | length > 0
+      ansible.builtin.assert:
+        that:
+          - keycloak_acceptance_supply is match('^[a-f0-9]{64}$')
+          - lookup('ansible.builtin.env', 'GITHUB_REPOSITORY') == 'local/ansible-collection-supplementary'
+
+    - name: Reverify the supplied Chrome package, binary and linked libraries before browser tests
+      when: keycloak_acceptance_supply | length > 0
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ keycloak_acceptance_root }}/offline_supply.py"
+          - browser
+          - "{{ keycloak_acceptance_supply }}"
+          - "{{ keycloak_acceptance_source_commit }}"
+      changed_when: false
 
     - name: Inventory the exact Playwright Chromium and target operating-system packages
       ansible.builtin.command:
