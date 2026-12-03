@@ -17,8 +17,8 @@
     keycloak_acceptance_source_commit: >-
       {{
         lookup('ansible.builtin.env', 'QUALITY_SOURCE_SHA')
-        | default(lookup('ansible.builtin.env', 'GITHUB_SHA'), true)
-        | default(lookup('ansible.builtin.pipe', 'git rev-parse HEAD'), true)
+        or lookup('ansible.builtin.env', 'GITHUB_SHA')
+        or lookup('ansible.builtin.pipe', 'git rev-parse HEAD')
       }}
     keycloak_acceptance_run_attempt: >-
       {{
