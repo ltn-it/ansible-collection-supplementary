@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  G06_VALIDATION_CONTROLLER_SHA: 3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+  G06_VALIDATION_CONTROLLER_SHA: 3f84ddf3b3d99725ebe03ac00415007c5dab3ede
   PYTHON_VERSION: "3.11"
   ANSIBLE_CORE_VERSION: "2.18.18"
   COLLECTION_NAMESPACE: lit
@@ -819,7 +819,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3f84ddf3b3d99725ebe03ac00415007c5dab3ede
     with:
       profile: heavy
       matrix-json: ${{ needs.quality-matrix.outputs.heavy }}
@@ -867,7 +867,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3f84ddf3b3d99725ebe03ac00415007c5dab3ede
     with:
       profile: application_acceptance
       matrix-json: ${{ needs.quality-matrix.outputs.acceptance }}
@@ -958,7 +958,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3f84ddf3b3d99725ebe03ac00415007c5dab3ede
     with:
       profile: operating
       operating-case: failure
@@ -1026,7 +1026,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3f84ddf3b3d99725ebe03ac00415007c5dab3ede
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1094,7 +1094,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3ac6b17022fbc317d0bbbb0107088ff76f0a59cc
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@3f84ddf3b3d99725ebe03ac00415007c5dab3ede
     with:
       profile: operating
       operating-case: expiry-controller-loss
