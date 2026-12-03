@@ -109,7 +109,10 @@
               - "{{ keycloak_acceptance_supply }}"
               - "{{ lookup('ansible.builtin.env', 'QUALITY_SOURCE_SHA') }}"
           register: keycloak_acceptance_offline_install
-          changed_when: "'0 upgraded, 0 newly installed' not in keycloak_acceptance_offline_install.stdout"
+          changed_when: >-
+            keycloak_acceptance_offline_install.stdout is not search(
+              '(?m)^0 upgraded, 0 newly installed, 0 to remove and [0-9]+ not upgraded[.]$'
+            )
 
     - name: Copy pinned acceptance requirements
       ansible.builtin.copy:

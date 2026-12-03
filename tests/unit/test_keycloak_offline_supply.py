@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -159,6 +160,29 @@ class OfflineAcceptanceSupplyTests(unittest.TestCase):
             lab_apt["when"],
         )
         self.assertNotIn("when", verify["Inventory the exact Playwright Chromium and target operating-system packages"])
+
+    def test_offline_apt_idempotence_requires_a_zero_upgrade_summary_line(self) -> None:
+        converge = yaml.safe_load((SCENARIO / "converge.yml").read_text())[1]
+        install = {task["name"]: task for task in converge["tasks"]}
+        lab_apt = install["Install the authenticated offline Acceptance guest packages"]
+        changed_when = lab_apt["block"][1]["changed_when"]
+        self.assertEqual(
+            " ".join(changed_when.split()),
+            "keycloak_acceptance_offline_install.stdout is not search( "
+            "'(?m)^0 upgraded, 0 newly installed, 0 to remove and [0-9]+ not upgraded[.]$' )",
+        )
+
+        summary = re.compile(r"(?m)^0 upgraded, 0 newly installed, 0 to remove and [0-9]+ not upgraded[.]$")
+        for output, changed in (
+            ("0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", False),
+            ("Reading package lists...\n0 upgraded, 0 newly installed, 0 to remove and 12 not upgraded.", False),
+            ("10 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", True),
+            ("20 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", True),
+            ("0 upgraded, 0 newly installed", True),
+            ("Reading package lists...", True),
+        ):
+            with self.subTest(output=output):
+                self.assertEqual(summary.search(output) is None, changed)
 
 
 if __name__ == "__main__":
