@@ -60,6 +60,14 @@ class OfflineAcceptanceSupplyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "package name or digest mismatch"):
             supply.verified_manifest(self.root, checksum, self.source)
 
+    def test_supply_schema_rejects_json_boolean_float_and_string(self) -> None:
+        for value in (True, 1.0, "1"):
+            with self.subTest(value=value):
+                self.manifest["schema"] = value
+                checksum = self.write_manifest()
+                with self.assertRaisesRegex(ValueError, "does not identify this source"):
+                    supply.verified_manifest(self.root, checksum, self.source)
+
     def test_extra_package_and_symlink_are_denied(self) -> None:
         checksum = self.write_manifest()
         extra = self.package.parent / "extra.deb"

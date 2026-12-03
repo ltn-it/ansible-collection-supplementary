@@ -65,7 +65,8 @@ def verified_manifest(root: Path, expected_digest: str, source_sha: str) -> dict
     require(
         isinstance(manifest, dict)
         and set(manifest) == {"schema", "source_sha", "wheels", "debs", "chrome"}
-        and type(manifest["schema"]) is int
+        and isinstance(manifest["schema"], int)
+        and not isinstance(manifest["schema"], bool)
         and manifest["schema"] == 1
         and manifest["source_sha"] == source_sha,
         "offline supply does not identify this source",
