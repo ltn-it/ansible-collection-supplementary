@@ -87,6 +87,18 @@ Chrome channel/version/executable digest, and installed operating-system package
 release evidence rejects a missing or differently bound browser inventory and
 adds these runtime components to the CycloneDX SBOM.
 
+In the isolated AMD64 Ubuntu 24.04 source lab, seed the owned guest with
+a source-bound manifest and its verified Debian packages and Python 3.12
+wheels under `/root/g06-lab-supply/acceptance`. Pass the independently
+recorded manifest digest to the private controller in
+`G06_ACCEPTANCE_OFFLINE_SUPPLY_SHA256`. The stage requires a complete
+offline Debian dependency closure and records the browser package version
+and executable digest. The scenario installs the supplied dependencies
+without network access, verifies the installed Chrome package, binary and
+linked libraries, and runs its ordinary browser, OIDC, CaC and evidence
+steps. Use a fresh private guest and retain the independent resource
+absence check. The protected pipeline keeps its default browser installer.
+
 Legacy Keycloak Basic/lifecycle scenarios are replaced by these executable
 profiles because their skip-mode marker assertions did not prove deployment.
 

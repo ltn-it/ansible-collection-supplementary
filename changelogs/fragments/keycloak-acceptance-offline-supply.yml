@@ -1,0 +1,7 @@
+---
+bugfixes:
+  - >-
+    Keycloak Application Acceptance now installs its checksum-bound Python and
+    browser dependencies from the sealed offline supply without removing guest
+    packages, and resolves the tested source commit without invoking Git when a
+    protected source SHA is already present.
