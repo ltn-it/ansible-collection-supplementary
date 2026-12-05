@@ -813,7 +813,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertEqual(
                 "ltn-it/modulix-validation/.github/workflows/"
                 "collection-quality-profile-isolated.yml@"
-                "3f84ddf3b3d99725ebe03ac00415007c5dab3ede",
+                "cab06c6cf491befb696f79652c458bfdb3ac55ea",
                 delegated["uses"],
             )
             self.assertNotIn("environment-name", delegated["with"])
@@ -847,6 +847,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.run_attempt == 1",
                 "github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f'",
                 "github.event.before == 'acbefa91bec7eb71de5a17fce81fbc92222340cd'",
+                "github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -919,6 +920,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         closed_c42_before = "c84283d05ec04bdee94ebf71093903d88dbc0a23"
         closed_c43_before = "30054e9409b7a32175ccde30411319b456b1f5e9"
         closed_c44_before = "acbefa91bec7eb71de5a17fce81fbc92222340cd"
+        closed_c45_before = "94c11a345ccfec6a230ba155370d638f83adf1a4"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -931,6 +933,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": closed_c45_before}, True),
+            ({"event.before": closed_c45_before[:-1] + "e"}, False),
+            ({"event.before": closed_c45_before, "run_attempt": "2"}, False),
+            ({"event.before": closed_c45_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": closed_c44_before}, True),
             ({"event.before": closed_c44_before[:-1] + "e"}, False),
             ({"event.before": closed_c44_before, "run_attempt": "2"}, False),
@@ -1449,6 +1455,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c42_before,
                     closed_c43_before,
                     closed_c44_before,
+                    closed_c45_before,
                 ],
                 windows,
             )
