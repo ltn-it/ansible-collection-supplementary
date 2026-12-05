@@ -21,6 +21,8 @@ ACTION = ROOT / ".github" / "actions" / "run-quality-profile" / "action.yml"
 SCORECARD_ACTION = ROOT / ".github" / "actions" / "run-scorecard" / "action.yml"
 PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
+C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
+C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -812,8 +814,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             delegated = jobs[job_name]
             self.assertEqual(
                 "ltn-it/modulix-validation/.github/workflows/"
-                "collection-quality-profile-isolated.yml@"
-                "cab06c6cf491befb696f79652c458bfdb3ac55ea",
+                f"collection-quality-profile-isolated.yml@{C47_VALIDATION_MAIN}",
                 delegated["uses"],
             )
             self.assertNotIn("environment-name", delegated["with"])
@@ -833,6 +834,39 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             jobs["fast"]["needs"],
         )
 
+    def test_c47_validation_main_is_bound_before_publication(self) -> None:
+        workflow = load_yaml(WORKFLOWS / "collection-ci.yml")
+        controller = workflow["env"]["G06_VALIDATION_CONTROLLER_SHA"]
+        self.assertEqual(C47_VALIDATION_MAIN, controller)
+        self.assertRegex(controller, r"^[0-9a-f]{40}$")
+        self.assertNotEqual(
+            "0" * 40,
+            controller,
+            "replace the C47 Validation Main placeholder before publication",
+        )
+        self.assertNotEqual(
+            C46_VALIDATION_MAIN,
+            controller,
+            "C47 recovery must not reuse the C46 Validation controller",
+        )
+        expected = f"ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@{controller}"
+        for job_name in (
+            "heavy-cells",
+            "acceptance-cells",
+            "g06-operating-failure",
+            "g06-operating-broker-cancel",
+            "g06-operating-expiry-controller-loss",
+        ):
+            self.assertEqual(expected, workflow["jobs"][job_name]["uses"])
+
+        publish = load_yaml(WORKFLOWS / "collection-publish.yml")["jobs"]["publish"]
+        step = next(
+            step
+            for step in publish["steps"]
+            if step.get("name") == "Validate candidate, MANIFEST, evidence, and repository policy"
+        )
+        self.assertEqual(controller, step["env"]["G06_VALIDATION_CONTROLLER_SHA"])
+
     def test_operating_cases_are_closed_transition_serial_and_separate_from_business_profiles(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         previous = None
@@ -848,6 +882,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f'",
                 "github.event.before == 'acbefa91bec7eb71de5a17fce81fbc92222340cd'",
                 "github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4'",
+                "github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -921,6 +956,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         closed_c43_before = "30054e9409b7a32175ccde30411319b456b1f5e9"
         closed_c44_before = "acbefa91bec7eb71de5a17fce81fbc92222340cd"
         closed_c45_before = "94c11a345ccfec6a230ba155370d638f83adf1a4"
+        lost_c46_push_before = "3092105ce8c7d069837d76f5943fb6441b76609c"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -933,6 +969,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": lost_c46_push_before}, True),
+            ({"event.before": lost_c46_push_before[:-1] + "d"}, False),
+            ({"event.before": lost_c46_push_before, "run_attempt": "2"}, False),
+            ({"event.before": lost_c46_push_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": closed_c45_before}, True),
             ({"event.before": closed_c45_before[:-1] + "e"}, False),
             ({"event.before": closed_c45_before, "run_attempt": "2"}, False),
@@ -1456,6 +1496,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c43_before,
                     closed_c44_before,
                     closed_c45_before,
+                    lost_c46_push_before,
                 ],
                 windows,
             )

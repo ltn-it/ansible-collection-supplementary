@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    Permit the next protected G06 main transition to recover from the C46 merge
+    whose original GitHub Actions push event was not materialized.
