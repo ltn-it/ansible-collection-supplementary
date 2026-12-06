@@ -883,6 +883,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == 'acbefa91bec7eb71de5a17fce81fbc92222340cd'",
                 "github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4'",
                 "github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c'",
+                "github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -957,6 +958,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         closed_c44_before = "acbefa91bec7eb71de5a17fce81fbc92222340cd"
         closed_c45_before = "94c11a345ccfec6a230ba155370d638f83adf1a4"
         lost_c46_push_before = "3092105ce8c7d069837d76f5943fb6441b76609c"
+        record_upload_c47_before = "189f555fc19479d1d04e54ee145f5eea6d551daf"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -969,6 +971,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": record_upload_c47_before}, True),
+            ({"event.before": record_upload_c47_before[:-1] + "e"}, False),
+            ({"event.before": record_upload_c47_before, "run_attempt": "2"}, False),
+            ({"event.before": record_upload_c47_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": lost_c46_push_before}, True),
             ({"event.before": lost_c46_push_before[:-1] + "d"}, False),
             ({"event.before": lost_c46_push_before, "run_attempt": "2"}, False),
@@ -1497,6 +1503,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     closed_c44_before,
                     closed_c45_before,
                     lost_c46_push_before,
+                    record_upload_c47_before,
                 ],
                 windows,
             )
