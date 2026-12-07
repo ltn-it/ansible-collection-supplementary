@@ -453,6 +453,7 @@ jobs:
       runtime_evidence_required: ${{ steps.impact.outputs.runtime_evidence_required }}
       keycloak_required: ${{ steps.impact.outputs.keycloak_required }}
       full_matrix: ${{ steps.impact.outputs.full_matrix }}
+      c51_heavy_only: ${{ steps.c51-heavy-only.outputs.enabled }}
       selection: ${{ steps.impact.outputs.selection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -464,6 +465,31 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install registry parser
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Bind the exact one-time C51 Heavy-only delivery
+        id: c51-heavy-only
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          enabled=false
+          if [ "$REPOSITORY" = ltn-it/ansible-collection-supplementary ] &&
+             [ "$EVENT_NAME" = push ] &&
+             [ "$EVENT_REF" = refs/heads/main ] &&
+             [ "$BEFORE_SHA" = e4bf1bb0f28f257abd565f30346ec1dd6e606760 ] &&
+             [ "$RUN_ATTEMPT" = 1 ] &&
+             { [ "$ACTOR:$ACTOR_ID" = litroc:76040632 ] ||
+               [ "$ACTOR:$ACTOR_ID" = litdeg:247824904 ]; } &&
+             [ "$TRIGGERING_ACTOR" = "$ACTOR" ]; then
+            enabled=true
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
       - name: Select affected Keycloak quality profiles
         id: impact
         env:
@@ -833,11 +859,12 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '56847154828e33523230a89f171a25f4d7262e58' &&
+      github.event.before == 'e4bf1bb0f28f257abd565f30346ec1dd6e606760' &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
       github.triggering_actor == github.actor &&
+      needs.quality-matrix.outputs.c51_heavy_only == 'true' &&
       needs.quality-matrix.outputs.heavy_required == 'true' &&
       needs.quality-matrix.outputs.heavy_keycloak_exact == 'true'
     needs: [build-install, quality-matrix, tiny]
@@ -884,6 +911,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
+      needs.quality-matrix.outputs.c51_heavy_only != 'true' &&
       needs.quality-matrix.outputs.acceptance_required == 'true'
     # The reusable validation workflow has a repository-wide Incus concurrency
     # group. Run acceptance only after the Heavy aggregate completes so the two
@@ -906,7 +934,8 @@ jobs:
     if: >-
       always() &&
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' &&
+      needs.quality-matrix.outputs.c51_heavy_only != 'true'
     needs: [quality-matrix, acceptance-cells]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1159,6 +1188,7 @@ jobs:
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
+      needs.quality-matrix.outputs.c51_heavy_only != 'true' &&
       needs.quality-matrix.outputs.runtime_evidence_required == 'true'
     needs: [lint-sanity, build-install, role-coverage, quality-matrix, tiny, heavy, acceptance]
     runs-on: ubuntu-latest
@@ -1705,6 +1735,7 @@ jobs:
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
+      needs.quality-matrix.outputs.c51_heavy_only != 'true' &&
       (needs.security-classification.outputs.security-release == 'false' ||
        (needs.security-classification.outputs.security-release == 'true' &&
         github.actor == 'lightning-it-release-automation[bot]'))
@@ -2450,7 +2481,8 @@ jobs:
     if: >-
       always() &&
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' &&
+      needs.quality-matrix.outputs.c51_heavy_only != 'true'
     needs:
       - lint-sanity
       - build-install

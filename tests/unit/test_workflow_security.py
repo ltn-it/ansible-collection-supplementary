@@ -160,17 +160,18 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertNotIn("workflow_dispatch", guard)
         self.assertFalse((WORKFLOWS / "candidate-platform-validation.yml").exists())
 
-    def test_c50_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
+    def test_c51_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         guard = jobs["heavy-cells"]["if"]
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
-            "github.event.before == '56847154828e33523230a89f171a25f4d7262e58'",
+            "github.event.before == 'e4bf1bb0f28f257abd565f30346ec1dd6e606760'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
             "github.triggering_actor == github.actor",
+            "needs.quality-matrix.outputs.c51_heavy_only == 'true'",
             "needs.quality-matrix.outputs.heavy_required == 'true'",
             "needs.quality-matrix.outputs.heavy_keycloak_exact == 'true'",
         ):
@@ -180,11 +181,12 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
-            "event.before": "56847154828e33523230a89f171a25f4d7262e58",
+            "event.before": "e4bf1bb0f28f257abd565f30346ec1dd6e606760",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
             "triggering_actor": "litroc",
+            "c51_heavy_only": "true",
             "heavy_required": "true",
             "heavy_keycloak_exact": "true",
         }
@@ -194,13 +196,14 @@ class WorkflowSecurityTests(unittest.TestCase):
                 {"actor": "litdeg", "actor_id": "247824904", "triggering_actor": "litdeg"},
                 True,
             ),
-            ({"event.before": "56847154828e33523230a89f171a25f4d7262e59"}, False),
+            ({"event.before": "e4bf1bb0f28f257abd565f30346ec1dd6e606761"}, False),
             ({"run_attempt": "2"}, False),
             ({"event_name": "workflow_dispatch"}, False),
             ({"ref": "refs/heads/develop"}, False),
             ({"actor": "renovate[bot]"}, False),
             ({"actor_id": "247824904"}, False),
             ({"triggering_actor": "litdeg"}, False),
+            ({"c51_heavy_only": "false"}, False),
             ({"heavy_required": "false"}, False),
             ({"heavy_keycloak_exact": "false"}, False),
         )
@@ -213,6 +216,10 @@ class WorkflowSecurityTests(unittest.TestCase):
                     r"github\.([a-z_]+(?:\.[a-z_]+)?)",
                     lambda match, values=values: "'" + values[match[1]] + "'",
                     guard,
+                )
+                condition = condition.replace(
+                    "needs.quality-matrix.outputs.c51_heavy_only",
+                    "'" + values["c51_heavy_only"] + "'",
                 )
                 condition = condition.replace(
                     "needs.quality-matrix.outputs.heavy_required",
@@ -267,6 +274,85 @@ class WorkflowSecurityTests(unittest.TestCase):
                     }
                 ]
             },
+        )
+
+    def test_c51_heavy_only_boundary_skips_acceptance_and_release_paths(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        quality = jobs["quality-matrix"]
+        self.assertEqual(
+            "${{ steps.c51-heavy-only.outputs.enabled }}",
+            quality["outputs"]["c51_heavy_only"],
+        )
+        step = next(item for item in quality["steps"] if item.get("id") == "c51-heavy-only")
+        self.assertEqual(
+            {
+                "REPOSITORY": "${{ github.repository }}",
+                "EVENT_NAME": "${{ github.event_name }}",
+                "EVENT_REF": "${{ github.ref }}",
+                "BEFORE_SHA": "${{ github.event.before }}",
+                "RUN_ATTEMPT": "${{ github.run_attempt }}",
+                "ACTOR": "${{ github.actor }}",
+                "ACTOR_ID": "${{ github.actor_id }}",
+                "TRIGGERING_ACTOR": "${{ github.triggering_actor }}",
+            },
+            step["env"],
+        )
+        baseline = {
+            "REPOSITORY": "ltn-it/ansible-collection-supplementary",
+            "EVENT_NAME": "push",
+            "EVENT_REF": "refs/heads/main",
+            "BEFORE_SHA": "e4bf1bb0f28f257abd565f30346ec1dd6e606760",
+            "RUN_ATTEMPT": "1",
+            "ACTOR": "litroc",
+            "ACTOR_ID": "76040632",
+            "TRIGGERING_ACTOR": "litroc",
+        }
+        examples = (
+            ({}, "true"),
+            ({"ACTOR": "litdeg", "ACTOR_ID": "247824904", "TRIGGERING_ACTOR": "litdeg"}, "true"),
+            ({"REPOSITORY": "ltn-it/other"}, "false"),
+            ({"EVENT_NAME": "workflow_dispatch"}, "false"),
+            ({"EVENT_REF": "refs/heads/develop"}, "false"),
+            ({"BEFORE_SHA": "e4bf1bb0f28f257abd565f30346ec1dd6e606761"}, "false"),
+            ({"RUN_ATTEMPT": "2"}, "false"),
+            ({"ACTOR_ID": "247824904"}, "false"),
+            ({"TRIGGERING_ACTOR": "litdeg"}, "false"),
+        )
+        for changes, expected in examples:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "github-output"
+                completed = subprocess.run(  # noqa: S603 -- checked-in workflow predicate with isolated test-owned output.
+                    ["/bin/bash", "-c", step["run"]],
+                    env=os.environ | baseline | changes | {"GITHUB_OUTPUT": str(output)},
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual(f"enabled={expected}\n", output.read_text(encoding="utf-8"))
+
+        exclusion = "needs.quality-matrix.outputs.c51_heavy_only != 'true'"
+        for job_name in (
+            "acceptance-cells",
+            "acceptance",
+            "runtime-evidence",
+            "release-admission",
+            "release-validation",
+        ):
+            self.assertIn(exclusion, jobs[job_name]["if"])
+        for job_name in (
+            "g06-operating-failure",
+            "g06-operating-broker-cancel",
+            "g06-operating-expiry-controller-loss",
+        ):
+            self.assertNotIn(
+                "e4bf1bb0f28f257abd565f30346ec1dd6e606760",
+                jobs[job_name]["if"],
+            )
+        self.assertIn(
+            "needs.release-admission.result == 'success'",
+            jobs["release-security"]["if"],
         )
 
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
