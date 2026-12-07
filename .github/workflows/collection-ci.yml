@@ -813,6 +813,10 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      ((github.actor == 'litroc' && github.actor_id == '76040632') ||
+       (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
+      github.triggering_actor == github.actor &&
       needs.quality-matrix.outputs.heavy_required == 'true'
     needs: [build-install, quality-matrix, tiny]
     permissions:

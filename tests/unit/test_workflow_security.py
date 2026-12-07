@@ -159,6 +159,68 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertNotIn("workflow_dispatch", guard)
         self.assertFalse((WORKFLOWS / "candidate-platform-validation.yml").exists())
 
+    def test_heavy_delegation_requires_one_original_authorized_main_push(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        guard = jobs["heavy-cells"]["if"]
+        for required in (
+            "github.event_name == 'push'",
+            "github.ref == 'refs/heads/main'",
+            "github.run_attempt == 1",
+            "github.actor == 'litroc' && github.actor_id == '76040632'",
+            "github.actor == 'litdeg' && github.actor_id == '247824904'",
+            "github.triggering_actor == github.actor",
+            "needs.quality-matrix.outputs.heavy_required == 'true'",
+        ):
+            self.assertIn(required, guard)
+        self.assertNotIn("pull_request", guard)
+        self.assertNotIn("workflow_dispatch", guard)
+        baseline = {
+            "event_name": "push",
+            "ref": "refs/heads/main",
+            "run_attempt": "1",
+            "actor": "litroc",
+            "actor_id": "76040632",
+            "triggering_actor": "litroc",
+            "heavy_required": "true",
+        }
+        examples = (
+            ({}, True),
+            (
+                {"actor": "litdeg", "actor_id": "247824904", "triggering_actor": "litdeg"},
+                True,
+            ),
+            ({"run_attempt": "2"}, False),
+            ({"event_name": "workflow_dispatch"}, False),
+            ({"ref": "refs/heads/develop"}, False),
+            ({"actor": "renovate[bot]"}, False),
+            ({"actor_id": "247824904"}, False),
+            ({"triggering_actor": "litdeg"}, False),
+            ({"heavy_required": "false"}, False),
+        )
+        executable = shutil.which("bash")
+        assert executable
+        for changes, wanted in examples:
+            with self.subTest(changes=changes):
+                values = baseline | changes
+                condition = re.sub(
+                    r"github\.([a-z_]+)",
+                    lambda match, values=values: "'" + values[match[1]] + "'",
+                    guard,
+                )
+                condition = condition.replace(
+                    "needs.quality-matrix.outputs.heavy_required",
+                    "'" + values["heavy_required"] + "'",
+                )
+                condition = " ".join(condition.split())
+                self.assertRegex(condition, r"^[a-zA-Z0-9' /._=!&|()\[\]-]+$")
+                result = subprocess.run(  # noqa: S603 -- fixed boolean guard, constrained above.
+                    [executable, "-c", "shopt -s nocasematch; [[ " + condition + " ]]"],
+                    check=False,
+                    capture_output=True,
+                    timeout=5,
+                )
+                self.assertEqual(0 if wanted else 1, result.returncode, result.stderr.decode())
+
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
         copilot = (WORKFLOWS / "copilot-review.yml").read_text(encoding="utf-8")
         renovate = (WORKFLOWS / "renovate-guarded-automerge.yml").read_text(encoding="utf-8")
