@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -159,17 +160,19 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertNotIn("workflow_dispatch", guard)
         self.assertFalse((WORKFLOWS / "candidate-platform-validation.yml").exists())
 
-    def test_heavy_delegation_requires_one_original_authorized_main_push(self) -> None:
+    def test_c50_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         guard = jobs["heavy-cells"]["if"]
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
+            "github.event.before == '56847154828e33523230a89f171a25f4d7262e58'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
             "github.triggering_actor == github.actor",
             "needs.quality-matrix.outputs.heavy_required == 'true'",
+            "needs.quality-matrix.outputs.heavy_keycloak_exact == 'true'",
         ):
             self.assertIn(required, guard)
         self.assertNotIn("pull_request", guard)
@@ -177,11 +180,13 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
+            "event.before": "56847154828e33523230a89f171a25f4d7262e58",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
             "triggering_actor": "litroc",
             "heavy_required": "true",
+            "heavy_keycloak_exact": "true",
         }
         examples = (
             ({}, True),
@@ -189,6 +194,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 {"actor": "litdeg", "actor_id": "247824904", "triggering_actor": "litdeg"},
                 True,
             ),
+            ({"event.before": "56847154828e33523230a89f171a25f4d7262e59"}, False),
             ({"run_attempt": "2"}, False),
             ({"event_name": "workflow_dispatch"}, False),
             ({"ref": "refs/heads/develop"}, False),
@@ -196,6 +202,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({"actor_id": "247824904"}, False),
             ({"triggering_actor": "litdeg"}, False),
             ({"heavy_required": "false"}, False),
+            ({"heavy_keycloak_exact": "false"}, False),
         )
         executable = shutil.which("bash")
         assert executable
@@ -203,13 +210,17 @@ class WorkflowSecurityTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 values = baseline | changes
                 condition = re.sub(
-                    r"github\.([a-z_]+)",
+                    r"github\.([a-z_]+(?:\.[a-z_]+)?)",
                     lambda match, values=values: "'" + values[match[1]] + "'",
                     guard,
                 )
                 condition = condition.replace(
                     "needs.quality-matrix.outputs.heavy_required",
                     "'" + values["heavy_required"] + "'",
+                )
+                condition = condition.replace(
+                    "needs.quality-matrix.outputs.heavy_keycloak_exact",
+                    "'" + values["heavy_keycloak_exact"] + "'",
                 )
                 condition = " ".join(condition.split())
                 self.assertRegex(condition, r"^[a-zA-Z0-9' /._=!&|()\[\]-]+$")
@@ -220,6 +231,43 @@ class WorkflowSecurityTests(unittest.TestCase):
                     timeout=5,
                 )
                 self.assertEqual(0 if wanted else 1, result.returncode, result.stderr.decode())
+
+        matrix_result = subprocess.run(  # noqa: S603 -- fixed interpreter and repository script.
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "validate-role-coverage.py"),
+                "matrix",
+                "--profile",
+                "heavy",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(
+            json.loads(matrix_result.stdout),
+            {
+                "include": [
+                    {
+                        "allure": True,
+                        "component": "keycloak",
+                        "evidence": True,
+                        "image": "38a97063887ebedb3596275e498ee5da4bb0508c28f14d247118d6205fc8cc9c",
+                        "instance_type": "vm",
+                        "junit": True,
+                        "profile": "heavy",
+                        "release_required": True,
+                        "roles": ["keycloak_cac", "keycloak_deploy"],
+                        "runner": ["self-hosted", "linux", "x64", "incus", "keycloak-test"],
+                        "scenario": "keycloak-heavy",
+                        "target": "ubuntu-24.04",
+                        "target_disposition": "supported",
+                    }
+                ]
+            },
+        )
 
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
         copilot = (WORKFLOWS / "copilot-review.yml").read_text(encoding="utf-8")

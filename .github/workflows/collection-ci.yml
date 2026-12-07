@@ -446,6 +446,7 @@ jobs:
       tiny: ${{ steps.matrix.outputs.tiny }}
       heavy: ${{ steps.matrix.outputs.heavy }}
       acceptance: ${{ steps.matrix.outputs.acceptance }}
+      heavy_keycloak_exact: ${{ steps.matrix.outputs.heavy_keycloak_exact }}
       tiny_required: ${{ steps.impact.outputs.tiny_required }}
       heavy_required: ${{ steps.impact.outputs.heavy_required }}
       acceptance_required: ${{ steps.impact.outputs.acceptance_required }}
@@ -503,6 +504,25 @@ jobs:
           python -c 'import json,sys; json.loads(sys.argv[1])' "$tiny"
           python -c 'import json,sys; json.loads(sys.argv[1])' "$heavy"
           python -c 'import json,sys; json.loads(sys.argv[1])' "$acceptance"
+          HEAVY="$heavy" python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          cells = json.loads(os.environ["HEAVY"]).get("include")
+          expected = {
+              "profile": "heavy",
+              "scenario": "keycloak-heavy",
+              "target": "ubuntu-24.04",
+          }
+          exact = (
+              isinstance(cells, list)
+              and len(cells) == 1
+              and all(cells[0].get(key) == value for key, value in expected.items())
+          )
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
+              stream.write(f"heavy_keycloak_exact={str(exact).lower()}\n")
+          PY
           {
             echo "tiny=$tiny"
             echo "heavy=$heavy"
@@ -813,11 +833,13 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
+      github.event.before == '56847154828e33523230a89f171a25f4d7262e58' &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
       github.triggering_actor == github.actor &&
-      needs.quality-matrix.outputs.heavy_required == 'true'
+      needs.quality-matrix.outputs.heavy_required == 'true' &&
+      needs.quality-matrix.outputs.heavy_keycloak_exact == 'true'
     needs: [build-install, quality-matrix, tiny]
     permissions:
       contents: read
