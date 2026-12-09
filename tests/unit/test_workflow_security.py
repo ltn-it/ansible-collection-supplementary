@@ -160,18 +160,18 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertNotIn("workflow_dispatch", guard)
         self.assertFalse((WORKFLOWS / "candidate-platform-validation.yml").exists())
 
-    def test_c56_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
+    def test_c58_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         guard = jobs["heavy-cells"]["if"]
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
-            "github.event.before == '007450474958cba2e2d1eb928ada6414d4e4fb6e'",
+            "github.event.before == 'b123877d87bcb46341f807055181f12ccd02fec2'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
             "github.triggering_actor == github.actor",
-            "needs.quality-matrix.outputs.c56_heavy_only == 'true'",
+            "needs.quality-matrix.outputs.c58_heavy_only == 'true'",
             "needs.quality-matrix.outputs.heavy_required == 'true'",
             "needs.quality-matrix.outputs.heavy_keycloak_exact == 'true'",
         ):
@@ -181,12 +181,12 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
-            "event.before": "007450474958cba2e2d1eb928ada6414d4e4fb6e",
+            "event.before": "b123877d87bcb46341f807055181f12ccd02fec2",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
             "triggering_actor": "litroc",
-            "c56_heavy_only": "true",
+            "c58_heavy_only": "true",
             "heavy_required": "true",
             "heavy_keycloak_exact": "true",
         }
@@ -203,7 +203,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({"actor": "renovate[bot]"}, False),
             ({"actor_id": "247824904"}, False),
             ({"triggering_actor": "litdeg"}, False),
-            ({"c56_heavy_only": "false"}, False),
+            ({"c58_heavy_only": "false"}, False),
             ({"heavy_required": "false"}, False),
             ({"heavy_keycloak_exact": "false"}, False),
         )
@@ -218,8 +218,8 @@ class WorkflowSecurityTests(unittest.TestCase):
                     guard,
                 )
                 condition = condition.replace(
-                    "needs.quality-matrix.outputs.c56_heavy_only",
-                    "'" + values["c56_heavy_only"] + "'",
+                    "needs.quality-matrix.outputs.c58_heavy_only",
+                    "'" + values["c58_heavy_only"] + "'",
                 )
                 condition = condition.replace(
                     "needs.quality-matrix.outputs.heavy_required",
@@ -276,14 +276,14 @@ class WorkflowSecurityTests(unittest.TestCase):
             },
         )
 
-    def test_c56_heavy_only_boundary_skips_acceptance_and_release_paths(self) -> None:
+    def test_c58_heavy_only_boundary_skips_acceptance_and_release_paths(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         quality = jobs["quality-matrix"]
         self.assertEqual(
-            "${{ steps.c56-heavy-only.outputs.enabled }}",
-            quality["outputs"]["c56_heavy_only"],
+            "${{ steps.c58-heavy-only.outputs.enabled }}",
+            quality["outputs"]["c58_heavy_only"],
         )
-        step = next(item for item in quality["steps"] if item.get("id") == "c56-heavy-only")
+        step = next(item for item in quality["steps"] if item.get("id") == "c58-heavy-only")
         self.assertEqual(
             {
                 "REPOSITORY": "${{ github.repository }}",
@@ -301,7 +301,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
             "EVENT_REF": "refs/heads/main",
-            "BEFORE_SHA": "007450474958cba2e2d1eb928ada6414d4e4fb6e",
+            "BEFORE_SHA": "b123877d87bcb46341f807055181f12ccd02fec2",
             "RUN_ATTEMPT": "1",
             "ACTOR": "litroc",
             "ACTOR_ID": "76040632",
@@ -332,7 +332,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertEqual(0, completed.returncode, completed.stderr)
                 self.assertEqual(f"enabled={expected}\n", output.read_text(encoding="utf-8"))
 
-        exclusion = "needs.quality-matrix.outputs.c56_heavy_only != 'true'"
+        exclusion = "needs.quality-matrix.outputs.c58_heavy_only != 'true'"
         for job_name in (
             "acceptance-cells",
             "acceptance",
@@ -347,7 +347,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "g06-operating-expiry-controller-loss",
         ):
             self.assertNotIn(
-                "007450474958cba2e2d1eb928ada6414d4e4fb6e",
+                "b123877d87bcb46341f807055181f12ccd02fec2",
                 jobs[job_name]["if"],
             )
         self.assertIn(
