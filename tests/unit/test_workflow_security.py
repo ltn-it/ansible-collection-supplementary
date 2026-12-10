@@ -166,7 +166,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
-            "github.event.before == '863e6f7f830ee86cf1379a9cc7407443b6f89076'",
+            "github.event.before == 'c5ea803f2ff3ffba4f077fc22730afb5ada1f125'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
@@ -181,7 +181,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
-            "event.before": "863e6f7f830ee86cf1379a9cc7407443b6f89076",
+            "event.before": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
@@ -302,7 +302,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
             "EVENT_REF": "refs/heads/main",
-            "BEFORE_SHA": "863e6f7f830ee86cf1379a9cc7407443b6f89076",
+            "BEFORE_SHA": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
             "RUN_ATTEMPT": "1",
             "ACTOR": "litroc",
             "ACTOR_ID": "76040632",
@@ -349,7 +349,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "g06-operating-expiry-controller-loss",
         ):
             self.assertNotIn(
-                "863e6f7f830ee86cf1379a9cc7407443b6f89076",
+                "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
                 jobs[job_name]["if"],
             )
         self.assertIn(
