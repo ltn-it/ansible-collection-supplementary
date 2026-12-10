@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Bind the protected Keycloak Heavy recovery run to its terminal Main predecessor after a failure before intake.
