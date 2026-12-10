@@ -465,7 +465,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install registry parser
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.3
-      - name: Bind the exact one-time C60 Heavy-only delivery
+      - name: Bind the protected C60 Heavy follow-up
         id: c60-heavy-only
         env:
           REPOSITORY: ${{ github.repository }}
@@ -482,7 +482,7 @@ jobs:
           if [ "$REPOSITORY" = ltn-it/ansible-collection-supplementary ] &&
              [ "$EVENT_NAME" = push ] &&
              [ "$EVENT_REF" = refs/heads/main ] &&
-             [ "$BEFORE_SHA" = 957c18fe82f37da28f5426613fc418c52045ad6d ] &&
+             [ "$BEFORE_SHA" = 863e6f7f830ee86cf1379a9cc7407443b6f89076 ] &&
              [ "$RUN_ATTEMPT" = 1 ] &&
              { [ "$ACTOR:$ACTOR_ID" = litroc:76040632 ] ||
                [ "$ACTOR:$ACTOR_ID" = litdeg:247824904 ]; } &&
@@ -859,7 +859,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '957c18fe82f37da28f5426613fc418c52045ad6d' &&
+      github.event.before == '863e6f7f830ee86cf1379a9cc7407443b6f89076' &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&

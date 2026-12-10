@@ -160,13 +160,13 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertNotIn("workflow_dispatch", guard)
         self.assertFalse((WORKFLOWS / "candidate-platform-validation.yml").exists())
 
-    def test_c60_heavy_delegation_requires_one_exact_original_authorized_main_push(self) -> None:
+    def test_c60_heavy_followup_requires_one_exact_authorized_main_push(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         guard = jobs["heavy-cells"]["if"]
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
-            "github.event.before == '957c18fe82f37da28f5426613fc418c52045ad6d'",
+            "github.event.before == '863e6f7f830ee86cf1379a9cc7407443b6f89076'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
@@ -181,7 +181,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
-            "event.before": "957c18fe82f37da28f5426613fc418c52045ad6d",
+            "event.before": "863e6f7f830ee86cf1379a9cc7407443b6f89076",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
@@ -197,6 +197,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 True,
             ),
             ({"event.before": "007450474958cba2e2d1eb928ada6414d4e4fb6f"}, False),
+            ({"event.before": "957c18fe82f37da28f5426613fc418c52045ad6d"}, False),
             ({"run_attempt": "2"}, False),
             ({"event_name": "workflow_dispatch"}, False),
             ({"ref": "refs/heads/develop"}, False),
@@ -301,7 +302,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
             "EVENT_REF": "refs/heads/main",
-            "BEFORE_SHA": "957c18fe82f37da28f5426613fc418c52045ad6d",
+            "BEFORE_SHA": "863e6f7f830ee86cf1379a9cc7407443b6f89076",
             "RUN_ATTEMPT": "1",
             "ACTOR": "litroc",
             "ACTOR_ID": "76040632",
@@ -314,6 +315,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({"EVENT_NAME": "workflow_dispatch"}, "false"),
             ({"EVENT_REF": "refs/heads/develop"}, "false"),
             ({"BEFORE_SHA": "0a2693a5bc38d47f88624bf87376a59974d0aab0"}, "false"),
+            ({"BEFORE_SHA": "957c18fe82f37da28f5426613fc418c52045ad6d"}, "false"),
             ({"RUN_ATTEMPT": "2"}, "false"),
             ({"ACTOR_ID": "247824904"}, "false"),
             ({"TRIGGERING_ACTOR": "litdeg"}, "false"),
@@ -347,7 +349,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "g06-operating-expiry-controller-loss",
         ):
             self.assertNotIn(
-                "957c18fe82f37da28f5426613fc418c52045ad6d",
+                "863e6f7f830ee86cf1379a9cc7407443b6f89076",
                 jobs[job_name]["if"],
             )
         self.assertIn(
