@@ -166,7 +166,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         for required in (
             "github.event_name == 'push'",
             "github.ref == 'refs/heads/main'",
-            "github.event.before == 'c5ea803f2ff3ffba4f077fc22730afb5ada1f125'",
+            "github.event.before == '4870a4bd52ad0cdd218d9e7d38bc0816e2c8cb67'",
             "github.run_attempt == 1",
             "github.actor == 'litroc' && github.actor_id == '76040632'",
             "github.actor == 'litdeg' && github.actor_id == '247824904'",
@@ -181,7 +181,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         baseline = {
             "event_name": "push",
             "ref": "refs/heads/main",
-            "event.before": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
+            "event.before": "4870a4bd52ad0cdd218d9e7d38bc0816e2c8cb67",
             "run_attempt": "1",
             "actor": "litroc",
             "actor_id": "76040632",
@@ -198,6 +198,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             ),
             ({"event.before": "007450474958cba2e2d1eb928ada6414d4e4fb6f"}, False),
             ({"event.before": "957c18fe82f37da28f5426613fc418c52045ad6d"}, False),
+            ({"event.before": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125"}, False),
             ({"run_attempt": "2"}, False),
             ({"event_name": "workflow_dispatch"}, False),
             ({"ref": "refs/heads/develop"}, False),
@@ -302,7 +303,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
             "EVENT_REF": "refs/heads/main",
-            "BEFORE_SHA": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
+            "BEFORE_SHA": "4870a4bd52ad0cdd218d9e7d38bc0816e2c8cb67",
             "RUN_ATTEMPT": "1",
             "ACTOR": "litroc",
             "ACTOR_ID": "76040632",
@@ -316,6 +317,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({"EVENT_REF": "refs/heads/develop"}, "false"),
             ({"BEFORE_SHA": "0a2693a5bc38d47f88624bf87376a59974d0aab0"}, "false"),
             ({"BEFORE_SHA": "957c18fe82f37da28f5426613fc418c52045ad6d"}, "false"),
+            ({"BEFORE_SHA": "c5ea803f2ff3ffba4f077fc22730afb5ada1f125"}, "false"),
             ({"RUN_ATTEMPT": "2"}, "false"),
             ({"ACTOR_ID": "247824904"}, "false"),
             ({"TRIGGERING_ACTOR": "litdeg"}, "false"),
@@ -349,7 +351,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "g06-operating-expiry-controller-loss",
         ):
             self.assertNotIn(
-                "c5ea803f2ff3ffba4f077fc22730afb5ada1f125",
+                "4870a4bd52ad0cdd218d9e7d38bc0816e2c8cb67",
                 jobs[job_name]["if"],
             )
         self.assertIn(
