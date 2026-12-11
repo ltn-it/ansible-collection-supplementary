@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Bind the protected Keycloak Heavy follow-up to the terminal run whose lease closed after a heartbeat failure.
