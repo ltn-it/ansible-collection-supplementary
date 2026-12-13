@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - Bind the protected Keycloak Heavy continuation to the closed original
+    run whose first heartbeat failed before renewal. Keep the existing Tiny
+    prerequisite and the single Heavy cell.
