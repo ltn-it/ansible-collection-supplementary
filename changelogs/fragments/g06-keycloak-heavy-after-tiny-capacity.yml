@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - Bind the protected Keycloak Heavy continuation to the Main push whose Tiny
+    storage check prevented assignment to Runner01. Keep Tiny as a prerequisite.
