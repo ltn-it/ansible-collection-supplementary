@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - Bind the protected Keycloak Heavy continuation to the terminal Main push
+    whose intake timed out before sealing or creating a lease. Retain the
+    protected Tiny prerequisite and the single Heavy cell.

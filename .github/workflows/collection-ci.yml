@@ -482,7 +482,7 @@ jobs:
           if [ "$REPOSITORY" = ltn-it/ansible-collection-supplementary ] &&
              [ "$EVENT_NAME" = push ] &&
              [ "$EVENT_REF" = refs/heads/main ] &&
-             [ "$BEFORE_SHA" = 316040c580ce482cdbaed7aeeb4f8ab4df4680cf ] &&
+             [ "$BEFORE_SHA" = e8369a118e9b3b16b4e975267ea71cd187d0697d ] &&
              [ "$RUN_ATTEMPT" = 1 ] &&
              { [ "$ACTOR:$ACTOR_ID" = litroc:76040632 ] ||
                [ "$ACTOR:$ACTOR_ID" = litdeg:247824904 ]; } &&
@@ -859,7 +859,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '316040c580ce482cdbaed7aeeb4f8ab4df4680cf' &&
+      github.event.before == 'e8369a118e9b3b16b4e975267ea71cd187d0697d' &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
