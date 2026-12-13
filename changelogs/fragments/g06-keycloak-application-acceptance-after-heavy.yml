@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - Route the protected follow-up after the verified Keycloak Heavy run to
+    the single Keycloak Application Acceptance cell. Preserve the existing
+    Tiny prerequisite and the separate collection release gates.
