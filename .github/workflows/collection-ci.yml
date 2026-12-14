@@ -922,17 +922,22 @@ jobs:
     # See heavy-cells: Application Acceptance has the same central ownership
     # and the same exact protected-main boundary.
     if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
+      needs.quality-matrix.result == 'success' &&
+      needs.tiny.result == 'success' &&
+      needs.heavy.result == 'success' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
       (github.event.before != '0dc9d266b0a078ea4ed4a067dae27ed3601ad357' ||
        (needs.quality-matrix.outputs.g06_acceptance_only == 'true' &&
         needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true')) &&
-      needs.quality-matrix.outputs.acceptance_required == 'true'
+      needs.quality-matrix.outputs.acceptance_required == 'true' }}
     # The reusable validation workflow has a repository-wide Incus concurrency
-    # group. Run acceptance only after the Heavy aggregate completes so the two
-    # delegated profiles from this workflow cannot cancel each other.
-    needs: [build-install, quality-matrix, heavy]
+    # group. Require the Heavy aggregate, which accepts intentionally skipped
+    # Heavy cells in acceptance-only mode, and keep Tiny as a direct gate.
+    needs: [build-install, quality-matrix, tiny, heavy]
     permissions:
       contents: read
       actions: read

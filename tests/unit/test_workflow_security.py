@@ -456,6 +456,35 @@ class WorkflowSecurityTests(unittest.TestCase):
         ):
             self.assertNotIn(predecessor, jobs[job]["if"])
 
+    def test_application_acceptance_requires_tiny_and_the_heavy_aggregate(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        acceptance = jobs["acceptance-cells"]
+        self.assertRegex(acceptance["if"], r"^\$\{\{\s*!cancelled\(\)\s*&&")
+        required = dict(re.findall(r"needs\.([a-z-]+)\.result == '(\w+)'\s*&&", acceptance["if"]))
+        self.assertEqual(
+            {"build-install": "success", "quality-matrix": "success", "tiny": "success", "heavy": "success"},
+            required,
+        )
+        self.assertCountEqual(required, acceptance["needs"])
+
+        # Execute the real aggregate step for the skipped-Heavy branch of the workflow.
+        completed = subprocess.run(  # noqa: S603 -- execute the checked-in aggregate with test-owned inputs.
+            ["/bin/bash", "-c", jobs["heavy"]["steps"][0]["run"]],
+            env=os.environ | {"MATRIX_RESULT": "success", "PROFILE_RESULT": "skipped", "REQUIRED": "false"},
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        results = dict.fromkeys(acceptance["needs"], "success")
+        self.assertTrue(all(results[job] == status for job, status in required.items()))
+        for job in required:
+            for result in ("failure", "cancelled", "skipped", ""):
+                with self.subTest(job=job, result=result):
+                    observed = results | {job: result}
+                    self.assertFalse(all(observed[name] == status for name, status in required.items()))
+
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
         copilot = (WORKFLOWS / "copilot-review.yml").read_text(encoding="utf-8")
         renovate = (WORKFLOWS / "renovate-guarded-automerge.yml").read_text(encoding="utf-8")
