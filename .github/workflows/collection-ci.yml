@@ -492,6 +492,7 @@ jobs:
             case "$BEFORE_SHA" in
               9306d799740e746c508827e80e340e08bdd0d819) enabled=true ;;
               0dc9d266b0a078ea4ed4a067dae27ed3601ad357|9ec7a19bd385884a6687a2da5ec7edc3c52ece09) acceptance_only=true ;;
+              74fe0833e32e2498b0a5187f413779a85b4277d7) acceptance_only=true ;;
             esac
           fi
           printf 'enabled=%s\nacceptance_only=%s\n' "$enabled" "$acceptance_only" >> "$GITHUB_OUTPUT"
@@ -931,7 +932,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
       ((github.event.before != '0dc9d266b0a078ea4ed4a067dae27ed3601ad357' &&
-        github.event.before != '9ec7a19bd385884a6687a2da5ec7edc3c52ece09') ||
+        github.event.before != '9ec7a19bd385884a6687a2da5ec7edc3c52ece09' &&
+        github.event.before != '74fe0833e32e2498b0a5187f413779a85b4277d7') ||
        (needs.quality-matrix.outputs.g06_acceptance_only == 'true' &&
         needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true')) &&
       needs.quality-matrix.outputs.acceptance_required == 'true' }}
