@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - Schedule the Keycloak Application Acceptance cell on the next protected
+    main push after the original failed Acceptance run is closed.

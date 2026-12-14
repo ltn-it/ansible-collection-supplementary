@@ -367,11 +367,12 @@ class WorkflowSecurityTests(unittest.TestCase):
             jobs["release-security"]["if"],
         )
 
-    def test_application_acceptance_followup_keeps_the_successful_heavy_run(self) -> None:
+    def test_application_acceptance_followup_binds_its_protected_predecessors(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         quality = jobs["quality-matrix"]
         steps = {step["id"]: step for step in quality["steps"] if "id" in step}
         predecessor = "0dc9d266b0a078ea4ed4a067dae27ed3601ad357"
+        failed_acceptance = "9ec7a19bd385884a6687a2da5ec7edc3c52ece09"
         baseline = {
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
@@ -384,6 +385,8 @@ class WorkflowSecurityTests(unittest.TestCase):
         }
         cases = (
             ({}, "true"),
+            ({"BEFORE_SHA": failed_acceptance}, "true"),
+            ({"BEFORE_SHA": failed_acceptance, "RUN_ATTEMPT": "2"}, "false"),
             ({"ACTOR": "litdeg", "ACTOR_ID": "247824904", "TRIGGERING_ACTOR": "litdeg"}, "true"),
             ({"REPOSITORY": "ltn-it/other"}, "false"),
             ({"EVENT_NAME": "workflow_dispatch"}, "false"),
@@ -444,6 +447,7 @@ class WorkflowSecurityTests(unittest.TestCase):
 
         guard = jobs["acceptance-cells"]["if"]
         self.assertIn(f"github.event.before != '{predecessor}'", guard)
+        self.assertIn(f"github.event.before != '{failed_acceptance}'", guard)
         self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only == 'true'", guard)
         self.assertIn("needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true'", guard)
         for job in ("runtime-evidence", "release-admission", "release-validation"):
