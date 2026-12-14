@@ -373,6 +373,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         steps = {step["id"]: step for step in quality["steps"] if "id" in step}
         predecessor = "0dc9d266b0a078ea4ed4a067dae27ed3601ad357"
         failed_acceptance = "9ec7a19bd385884a6687a2da5ec7edc3c52ece09"
+        failed_renewal = "74fe0833e32e2498b0a5187f413779a85b4277d7"
         baseline = {
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
@@ -387,6 +388,8 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({}, "true"),
             ({"BEFORE_SHA": failed_acceptance}, "true"),
             ({"BEFORE_SHA": failed_acceptance, "RUN_ATTEMPT": "2"}, "false"),
+            ({"BEFORE_SHA": failed_renewal}, "true"),
+            ({"BEFORE_SHA": failed_renewal, "RUN_ATTEMPT": "2"}, "false"),
             ({"ACTOR": "litdeg", "ACTOR_ID": "247824904", "TRIGGERING_ACTOR": "litdeg"}, "true"),
             ({"REPOSITORY": "ltn-it/other"}, "false"),
             ({"EVENT_NAME": "workflow_dispatch"}, "false"),
@@ -448,6 +451,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         guard = jobs["acceptance-cells"]["if"]
         self.assertIn(f"github.event.before != '{predecessor}'", guard)
         self.assertIn(f"github.event.before != '{failed_acceptance}'", guard)
+        self.assertIn(f"github.event.before != '{failed_renewal}'", guard)
         self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only == 'true'", guard)
         self.assertIn("needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true'", guard)
         for job in ("runtime-evidence", "release-admission", "release-validation"):
