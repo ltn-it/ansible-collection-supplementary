@@ -447,6 +447,7 @@ jobs:
       heavy: ${{ steps.matrix.outputs.heavy }}
       acceptance: ${{ steps.matrix.outputs.acceptance }}
       heavy_keycloak_exact: ${{ steps.matrix.outputs.heavy_keycloak_exact }}
+      acceptance_keycloak_exact: ${{ steps.matrix.outputs.acceptance_keycloak_exact }}
       tiny_required: ${{ steps.impact.outputs.tiny_required }}
       heavy_required: ${{ steps.impact.outputs.heavy_required }}
       acceptance_required: ${{ steps.impact.outputs.acceptance_required }}
@@ -454,6 +455,7 @@ jobs:
       keycloak_required: ${{ steps.impact.outputs.keycloak_required }}
       full_matrix: ${{ steps.impact.outputs.full_matrix }}
       c60_heavy_only: ${{ steps.c60-heavy-only.outputs.enabled }}
+      g06_acceptance_only: ${{ steps.c60-heavy-only.outputs.acceptance_only }}
       selection: ${{ steps.impact.outputs.selection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -465,7 +467,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install registry parser
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.3
-      - name: Bind the protected C60 Heavy follow-up
+      - name: Bind the protected G06 profile
         id: c60-heavy-only
         env:
           REPOSITORY: ${{ github.repository }}
@@ -479,21 +481,25 @@ jobs:
         run: |
           set -euo pipefail
           enabled=false
+          acceptance_only=false
           if [ "$REPOSITORY" = ltn-it/ansible-collection-supplementary ] &&
              [ "$EVENT_NAME" = push ] &&
              [ "$EVENT_REF" = refs/heads/main ] &&
-             [ "$BEFORE_SHA" = 9306d799740e746c508827e80e340e08bdd0d819 ] &&
              [ "$RUN_ATTEMPT" = 1 ] &&
              { [ "$ACTOR:$ACTOR_ID" = litroc:76040632 ] ||
                [ "$ACTOR:$ACTOR_ID" = litdeg:247824904 ]; } &&
              [ "$TRIGGERING_ACTOR" = "$ACTOR" ]; then
-            enabled=true
+            case "$BEFORE_SHA" in
+              9306d799740e746c508827e80e340e08bdd0d819) enabled=true ;;
+              0dc9d266b0a078ea4ed4a067dae27ed3601ad357) acceptance_only=true ;;
+            esac
           fi
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          printf 'enabled=%s\nacceptance_only=%s\n' "$enabled" "$acceptance_only" >> "$GITHUB_OUTPUT"
       - name: Select affected Keycloak quality profiles
         id: impact
         env:
           EXECUTION_MODE: ${{ inputs.execution_mode || '' }}
+          G06_ACCEPTANCE_ONLY: ${{ steps.c60-heavy-only.outputs.acceptance_only }}
         run: |
           set -euo pipefail
           selection="$(python scripts/select-quality-impact.py \
@@ -510,6 +516,11 @@ jobs:
           from pathlib import Path
 
           selection = json.loads(os.environ["SELECTION"])
+          if os.environ["G06_ACCEPTANCE_ONLY"] == "true":
+              selection["profiles"]["heavy"] = False
+              selection["full_matrix"] = False
+              selection["keycloak_required"] = False
+              selection["reason"] = "protected G06 Application Acceptance following verified Heavy"
           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
               stream.write(f"tiny_required={str(selection['profiles']['tiny']).lower()}\n")
               stream.write(f"heavy_required={str(selection['profiles']['heavy']).lower()}\n")
@@ -530,24 +541,26 @@ jobs:
           python -c 'import json,sys; json.loads(sys.argv[1])' "$tiny"
           python -c 'import json,sys; json.loads(sys.argv[1])' "$heavy"
           python -c 'import json,sys; json.loads(sys.argv[1])' "$acceptance"
-          HEAVY="$heavy" python - <<'PY'
+          HEAVY="$heavy" ACCEPTANCE="$acceptance" python - <<'PY'
           import json
           import os
           from pathlib import Path
 
-          cells = json.loads(os.environ["HEAVY"]).get("include")
-          expected = {
-              "profile": "heavy",
-              "scenario": "keycloak-heavy",
-              "target": "ubuntu-24.04",
-          }
-          exact = (
-              isinstance(cells, list)
-              and len(cells) == 1
-              and all(cells[0].get(key) == value for key, value in expected.items())
-          )
           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
-              stream.write(f"heavy_keycloak_exact={str(exact).lower()}\n")
+              for variable, output, profile, scenario in (
+                  ("HEAVY", "heavy_keycloak_exact", "heavy", "keycloak-heavy"),
+                  ("ACCEPTANCE", "acceptance_keycloak_exact", "application_acceptance",
+                   "keycloak-application-acceptance"),
+              ):
+                  cells = json.loads(os.environ[variable]).get("include")
+                  expected = {"profile": profile, "scenario": scenario, "target": "ubuntu-24.04"}
+                  exact = (
+                      isinstance(cells, list)
+                      and len(cells) == 1
+                      and isinstance(cells[0], dict)
+                      and all(cells[0].get(key) == value for key, value in expected.items())
+                  )
+                  stream.write(f"{output}={str(exact).lower()}\n")
           PY
           {
             echo "tiny=$tiny"
@@ -909,14 +922,22 @@ jobs:
     # See heavy-cells: Application Acceptance has the same central ownership
     # and the same exact protected-main boundary.
     if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
+      needs.quality-matrix.result == 'success' &&
+      needs.tiny.result == 'success' &&
+      needs.heavy.result == 'success' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
-      needs.quality-matrix.outputs.acceptance_required == 'true'
+      (github.event.before != '0dc9d266b0a078ea4ed4a067dae27ed3601ad357' ||
+       (needs.quality-matrix.outputs.g06_acceptance_only == 'true' &&
+        needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true')) &&
+      needs.quality-matrix.outputs.acceptance_required == 'true' }}
     # The reusable validation workflow has a repository-wide Incus concurrency
-    # group. Run acceptance only after the Heavy aggregate completes so the two
-    # delegated profiles from this workflow cannot cancel each other.
-    needs: [build-install, quality-matrix, heavy]
+    # group. Require the Heavy aggregate, which accepts intentionally skipped
+    # Heavy cells in acceptance-only mode, and keep Tiny as a direct gate.
+    needs: [build-install, quality-matrix, tiny, heavy]
     permissions:
       contents: read
       actions: read
@@ -1189,6 +1210,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_acceptance_only != 'true' &&
       needs.quality-matrix.outputs.runtime_evidence_required == 'true'
     needs: [lint-sanity, build-install, role-coverage, quality-matrix, tiny, heavy, acceptance]
     runs-on: ubuntu-latest
@@ -1736,6 +1758,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_acceptance_only != 'true' &&
       (needs.security-classification.outputs.security-release == 'false' ||
        (needs.security-classification.outputs.security-release == 'true' &&
         github.actor == 'lightning-it-release-automation[bot]'))
@@ -2482,7 +2505,8 @@ jobs:
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      needs.quality-matrix.outputs.c60_heavy_only != 'true'
+      needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_acceptance_only != 'true'
     needs:
       - lint-sanity
       - build-install

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -341,7 +342,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                     timeout=5,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
-                self.assertEqual(f"enabled={expected}\n", output.read_text(encoding="utf-8"))
+                self.assertEqual(f"enabled={expected}\nacceptance_only=false\n", output.read_text(encoding="utf-8"))
 
         exclusion = "needs.quality-matrix.outputs.c60_heavy_only != 'true'"
         for job_name in (
@@ -365,6 +366,124 @@ class WorkflowSecurityTests(unittest.TestCase):
             "needs.release-admission.result == 'success'",
             jobs["release-security"]["if"],
         )
+
+    def test_application_acceptance_followup_keeps_the_successful_heavy_run(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        quality = jobs["quality-matrix"]
+        steps = {step["id"]: step for step in quality["steps"] if "id" in step}
+        predecessor = "0dc9d266b0a078ea4ed4a067dae27ed3601ad357"
+        baseline = {
+            "REPOSITORY": "ltn-it/ansible-collection-supplementary",
+            "EVENT_NAME": "push",
+            "EVENT_REF": "refs/heads/main",
+            "BEFORE_SHA": predecessor,
+            "RUN_ATTEMPT": "1",
+            "ACTOR": "litroc",
+            "ACTOR_ID": "76040632",
+            "TRIGGERING_ACTOR": "litroc",
+        }
+        cases = (
+            ({}, "true"),
+            ({"ACTOR": "litdeg", "ACTOR_ID": "247824904", "TRIGGERING_ACTOR": "litdeg"}, "true"),
+            ({"REPOSITORY": "ltn-it/other"}, "false"),
+            ({"EVENT_NAME": "workflow_dispatch"}, "false"),
+            ({"EVENT_NAME": "pull_request"}, "false"),
+            ({"EVENT_REF": "refs/heads/develop"}, "false"),
+            ({"BEFORE_SHA": "e8369a118e9b3b16b4e975267ea71cd187d0697d"}, "false"),
+            ({"RUN_ATTEMPT": "2"}, "false"),
+            ({"ACTOR_ID": "247824904"}, "false"),
+            ({"TRIGGERING_ACTOR": "litdeg"}, "false"),
+        )
+        for changes, expected in cases:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "github-output"
+                completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
+                    ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
+                    env=os.environ | baseline | changes | {"GITHUB_OUTPUT": str(output)},
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual(f"enabled=false\nacceptance_only={expected}\n", output.read_text(encoding="utf-8"))
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "github-output"
+            python = Path(directory) / "python"
+            python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+            python.chmod(0o700)
+            environment = os.environ | {
+                "GITHUB_OUTPUT": str(output),
+                "GITHUB_EVENT_NAME": "push",
+                "PATH": os.pathsep.join((directory, os.environ["PATH"])),
+                "COMPARE_BASE_SHA": predecessor,
+                "SOURCE_SHA": "a" * 40,
+                "COMPARE_BASE_REF": "refs/heads/main",
+                "COMPARE_HEAD_REF": "refs/heads/main",
+                "EXECUTION_MODE": "",
+                "G06_ACCEPTANCE_ONLY": "true",
+            }
+            for step in ("impact", "matrix"):
+                completed = subprocess.run(  # noqa: S603 -- run exact source scripts and workflow steps.
+                    ["/bin/bash", "-c", steps[step]["run"]],
+                    env=environment,
+                    cwd=ROOT,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+            outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+            self.assertEqual("false", outputs["heavy_required"])
+            self.assertEqual("true", outputs["acceptance_required"])
+            self.assertEqual("true", outputs["acceptance_keycloak_exact"])
+            self.assertEqual("false", outputs["full_matrix"])
+            self.assertEqual("true", outputs["tiny_required"])
+
+        guard = jobs["acceptance-cells"]["if"]
+        self.assertIn(f"github.event.before != '{predecessor}'", guard)
+        self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only == 'true'", guard)
+        self.assertIn("needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true'", guard)
+        for job in ("runtime-evidence", "release-admission", "release-validation"):
+            self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only != 'true'", jobs[job]["if"])
+        for job in (
+            "heavy-cells",
+            "g06-operating-failure",
+            "g06-operating-broker-cancel",
+            "g06-operating-expiry-controller-loss",
+        ):
+            self.assertNotIn(predecessor, jobs[job]["if"])
+
+    def test_application_acceptance_requires_tiny_and_the_heavy_aggregate(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        acceptance = jobs["acceptance-cells"]
+        self.assertRegex(acceptance["if"], r"^\$\{\{\s*!cancelled\(\)\s*&&")
+        required = dict(re.findall(r"needs\.([a-z-]+)\.result == '(\w+)'\s*&&", acceptance["if"]))
+        self.assertEqual(
+            {"build-install": "success", "quality-matrix": "success", "tiny": "success", "heavy": "success"},
+            required,
+        )
+        self.assertCountEqual(required, acceptance["needs"])
+
+        # Execute the real aggregate step for the skipped-Heavy branch of the workflow.
+        completed = subprocess.run(  # noqa: S603 -- execute the checked-in aggregate with test-owned inputs.
+            ["/bin/bash", "-c", jobs["heavy"]["steps"][0]["run"]],
+            env=os.environ | {"MATRIX_RESULT": "success", "PROFILE_RESULT": "skipped", "REQUIRED": "false"},
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        results = dict.fromkeys(acceptance["needs"], "success")
+        self.assertTrue(all(results[job] == status for job, status in required.items()))
+        for job in required:
+            for result in ("failure", "cancelled", "skipped", ""):
+                with self.subTest(job=job, result=result):
+                    observed = results | {job: result}
+                    self.assertFalse(all(observed[name] == status for name, status in required.items()))
 
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
         copilot = (WORKFLOWS / "copilot-review.yml").read_text(encoding="utf-8")
