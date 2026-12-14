@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -409,18 +410,29 @@ class WorkflowSecurityTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "github-output"
-            (Path(directory) / "python").symlink_to(sys.executable)
+            python = Path(directory) / "python"
+            python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+            python.chmod(0o700)
             environment = os.environ | {
-                "GITHUB_OUTPUT": str(output), "GITHUB_EVENT_NAME": "push",
+                "GITHUB_OUTPUT": str(output),
+                "GITHUB_EVENT_NAME": "push",
                 "PATH": os.pathsep.join((directory, os.environ["PATH"])),
-                "COMPARE_BASE_SHA": predecessor, "SOURCE_SHA": "a" * 40,
-                "COMPARE_BASE_REF": "refs/heads/main", "COMPARE_HEAD_REF": "refs/heads/main",
-                "EXECUTION_MODE": "", "G06_ACCEPTANCE_ONLY": "true",
+                "COMPARE_BASE_SHA": predecessor,
+                "SOURCE_SHA": "a" * 40,
+                "COMPARE_BASE_REF": "refs/heads/main",
+                "COMPARE_HEAD_REF": "refs/heads/main",
+                "EXECUTION_MODE": "",
+                "G06_ACCEPTANCE_ONLY": "true",
             }
             for step in ("impact", "matrix"):
                 completed = subprocess.run(  # noqa: S603 -- run exact source scripts and workflow steps.
-                    ["/bin/bash", "-c", steps[step]["run"]], env=environment, cwd=ROOT,
-                    check=False, capture_output=True, text=True, timeout=30,
+                    ["/bin/bash", "-c", steps[step]["run"]],
+                    env=environment,
+                    cwd=ROOT,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
             outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
@@ -436,8 +448,12 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true'", guard)
         for job in ("runtime-evidence", "release-admission", "release-validation"):
             self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only != 'true'", jobs[job]["if"])
-        for job in ("heavy-cells", "g06-operating-failure", "g06-operating-broker-cancel",
-                    "g06-operating-expiry-controller-loss"):
+        for job in (
+            "heavy-cells",
+            "g06-operating-failure",
+            "g06-operating-broker-cancel",
+            "g06-operating-expiry-controller-loss",
+        ):
             self.assertNotIn(predecessor, jobs[job]["if"])
 
     def test_copilot_and_renovate_gates_preserve_safe_update_boundaries(self) -> None:
