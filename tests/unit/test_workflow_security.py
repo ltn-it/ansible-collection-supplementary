@@ -378,6 +378,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         failed_capture_delivery = "6ab686d7452f221e0949d1869ee0b651f02998a0"
         failed_upload_binding = "0de9518cf85654e05d4b252f62b67ddd9cbddd51"
         failed_after_intake = "0f8328a394ed085e3bea3eb8efa3b887de13158b"
+        failed_final_observer = "dd4cf755a3b95cba68c44fee2b8b5228a00bb53e"
         baseline = {
             "REPOSITORY": "ltn-it/ansible-collection-supplementary",
             "EVENT_NAME": "push",
@@ -403,6 +404,9 @@ class WorkflowSecurityTests(unittest.TestCase):
             ({"BEFORE_SHA": failed_after_intake}, "true"),
             ({"BEFORE_SHA": failed_after_intake, "RUN_ATTEMPT": "2"}, "false"),
             ({"BEFORE_SHA": failed_after_intake, "TRIGGERING_ACTOR": "litdeg"}, "false"),
+            ({"BEFORE_SHA": failed_final_observer}, "true"),
+            ({"BEFORE_SHA": failed_final_observer, "RUN_ATTEMPT": "2"}, "false"),
+            ({"BEFORE_SHA": failed_final_observer, "TRIGGERING_ACTOR": "litdeg"}, "false"),
             ({"ACTOR": "litdeg", "ACTOR_ID": "247824904", "TRIGGERING_ACTOR": "litdeg"}, "true"),
             ({"REPOSITORY": "ltn-it/other"}, "false"),
             ({"EVENT_NAME": "workflow_dispatch"}, "false"),
@@ -436,7 +440,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 "GITHUB_OUTPUT": str(output),
                 "GITHUB_EVENT_NAME": "push",
                 "PATH": os.pathsep.join((directory, os.environ["PATH"])),
-                "COMPARE_BASE_SHA": failed_after_intake,
+                "COMPARE_BASE_SHA": failed_final_observer,
                 "SOURCE_SHA": "a" * 40,
                 "COMPARE_BASE_REF": "refs/heads/main",
                 "COMPARE_HEAD_REF": "refs/heads/main",
@@ -469,6 +473,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn(f"github.event.before != '{failed_capture_delivery}'", guard)
         self.assertIn(f"github.event.before != '{failed_upload_binding}'", guard)
         self.assertIn(f"github.event.before != '{failed_after_intake}'", guard)
+        self.assertIn(f"github.event.before != '{failed_final_observer}'", guard)
         self.assertIn("needs.quality-matrix.outputs.g06_acceptance_only == 'true'", guard)
         self.assertIn("needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true'", guard)
         for job in ("runtime-evidence", "release-admission", "release-validation"):
