@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    Allow protected G06 Application Acceptance to follow the exact terminal
+    attempt that stopped at unsealed intake.
