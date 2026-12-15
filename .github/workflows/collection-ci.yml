@@ -494,6 +494,7 @@ jobs:
               0dc9d266b0a078ea4ed4a067dae27ed3601ad357|9ec7a19bd385884a6687a2da5ec7edc3c52ece09) acceptance_only=true ;;
               74fe0833e32e2498b0a5187f413779a85b4277d7) acceptance_only=true ;;
               10743bb4d888e1c90a8f875181f4302f07d5f73d|6ab686d7452f221e0949d1869ee0b651f02998a0) acceptance_only=true ;;
+              dc94b6e4b23d7eacde03e2525515c0d6a0b85f65) acceptance_only=true ;;
             esac
           fi
           printf 'enabled=%s\nacceptance_only=%s\n' "$enabled" "$acceptance_only" >> "$GITHUB_OUTPUT"
@@ -936,7 +937,8 @@ jobs:
         github.event.before != '9ec7a19bd385884a6687a2da5ec7edc3c52ece09' &&
         github.event.before != '74fe0833e32e2498b0a5187f413779a85b4277d7' &&
         github.event.before != '10743bb4d888e1c90a8f875181f4302f07d5f73d' &&
-        github.event.before != '6ab686d7452f221e0949d1869ee0b651f02998a0') ||
+        github.event.before != '6ab686d7452f221e0949d1869ee0b651f02998a0' &&
+        github.event.before != 'dc94b6e4b23d7eacde03e2525515c0d6a0b85f65') ||
        (needs.quality-matrix.outputs.g06_acceptance_only == 'true' &&
         needs.quality-matrix.outputs.acceptance_keycloak_exact == 'true')) &&
       needs.quality-matrix.outputs.acceptance_required == 'true' }}
