@@ -25,6 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
+G06_OPERATING_VALIDATION_MAIN = "59bc5b4f89c326fd8f0c7813d86b6d271adcd34b"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -342,7 +343,10 @@ class WorkflowSecurityTests(unittest.TestCase):
                     timeout=5,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
-                self.assertEqual(f"enabled={expected}\nacceptance_only=false\n", output.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    f"enabled={expected}\nacceptance_only=false\noperating_only=false\n",
+                    output.read_text(encoding="utf-8"),
+                )
 
         exclusion = "needs.quality-matrix.outputs.c60_heavy_only != 'true'"
         for job_name in (
@@ -429,7 +433,10 @@ class WorkflowSecurityTests(unittest.TestCase):
                     timeout=5,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
-                self.assertEqual(f"enabled=false\nacceptance_only={expected}\n", output.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    f"enabled=false\nacceptance_only={expected}\noperating_only=false\n",
+                    output.read_text(encoding="utf-8"),
+                )
 
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "github-output"
@@ -485,6 +492,69 @@ class WorkflowSecurityTests(unittest.TestCase):
             "g06-operating-expiry-controller-loss",
         ):
             self.assertNotIn(predecessor, jobs[job]["if"])
+
+    def test_operating_window_keeps_tiny_and_skips_business_and_release_paths(self) -> None:
+        jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
+        steps = {step["id"]: step for step in jobs["quality-matrix"]["steps"] if "id" in step}
+        predecessor = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
+        self.assertEqual(
+            "${{ steps.c60-heavy-only.outputs.operating_only }}",
+            jobs["quality-matrix"]["outputs"]["g06_operating_only"],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "github-output"
+            python = Path(directory) / "python"
+            python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+            python.chmod(0o700)
+            environment = os.environ | {
+                "REPOSITORY": "ltn-it/ansible-collection-supplementary",
+                "EVENT_NAME": "push",
+                "EVENT_REF": "refs/heads/main",
+                "BEFORE_SHA": predecessor,
+                "RUN_ATTEMPT": "1",
+                "ACTOR": "litroc",
+                "ACTOR_ID": "76040632",
+                "TRIGGERING_ACTOR": "litroc",
+                "GITHUB_OUTPUT": str(output),
+                "GITHUB_EVENT_NAME": "push",
+                "PATH": os.pathsep.join((directory, os.environ["PATH"])),
+                "COMPARE_BASE_SHA": predecessor,
+                "SOURCE_SHA": "a" * 40,
+                "COMPARE_BASE_REF": "refs/heads/main",
+                "COMPARE_HEAD_REF": "refs/heads/main",
+                "EXECUTION_MODE": "",
+            }
+            completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
+                ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            self.assertEqual(0, completed.returncode, completed.stderr)
+            mode = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(mode, {"enabled": "false", "acceptance_only": "false", "operating_only": "true"})
+            environment |= {
+                "G06_ACCEPTANCE_ONLY": mode["acceptance_only"],
+                "G06_OPERATING_ONLY": mode["operating_only"],
+            }
+            completed = subprocess.run(  # noqa: S603 -- execute the checked-in impact step in a test.
+                ["/bin/bash", "-c", steps["impact"]["run"]],
+                env=environment,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            self.assertEqual(0, completed.returncode, completed.stderr)
+            outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+            self.assertEqual("true", outputs["tiny_required"])
+            for key in ("heavy_required", "acceptance_required", "full_matrix", "runtime_evidence_required"):
+                self.assertEqual("false", outputs[key])
+        for job in ("runtime-evidence", "release-admission", "release-validation"):
+            self.assertIn("needs.quality-matrix.outputs.g06_operating_only != 'true'", jobs[job]["if"])
 
     def test_application_acceptance_requires_tiny_and_the_heavy_aggregate(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
@@ -1206,13 +1276,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "C47 recovery must not reuse the C46 Validation controller",
         )
         expected = f"ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@{controller}"
-        for job_name in (
-            "heavy-cells",
-            "acceptance-cells",
-            "g06-operating-failure",
-            "g06-operating-broker-cancel",
-            "g06-operating-expiry-controller-loss",
-        ):
+        for job_name in ("heavy-cells", "acceptance-cells"):
             self.assertEqual(expected, workflow["jobs"][job_name]["uses"])
 
         publish = load_yaml(WORKFLOWS / "collection-publish.yml")["jobs"]["publish"]
@@ -1226,7 +1290,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
     def test_operating_cases_are_closed_transition_serial_and_separate_from_business_profiles(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         previous = None
-        callee = jobs["heavy-cells"]["uses"]
+        callee = (
+            "ltn-it/modulix-validation/.github/workflows/"
+            f"collection-quality-profile-isolated.yml@{G06_OPERATING_VALIDATION_MAIN}"
+        )
         for case in ("failure", "broker-cancel", "expiry-controller-loss"):
             name = "g06-operating-" + case
             job = jobs[name]
@@ -1264,9 +1331,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertNotIn("secrets", job)
             self.assertNotIn("continue-on-error", job)
             previous = name
-        self.assertEqual(
-            load_yaml(WORKFLOWS / "collection-ci.yml")["env"]["G06_VALIDATION_CONTROLLER_SHA"], callee.rsplit("@", 1)[1]
-        )
+        self.assertNotEqual(callee, jobs["heavy-cells"]["uses"])
+        self.assertNotEqual(callee, jobs["acceptance-cells"]["uses"])
 
     def test_operating_windows_execute_only_original_or_exact_functional_followup_guards(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
@@ -1317,6 +1383,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         lost_c46_push_before = "3092105ce8c7d069837d76f5943fb6441b76609c"
         record_upload_c47_before = "189f555fc19479d1d04e54ee145f5eea6d551daf"
         split_intake_c48_before = "2dcaf832d96796261f25ebdf49706057198f5090"
+        acceptance_success_before = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1329,6 +1396,12 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "triggering_actor": "litroc",
         }
         examples = [
+            ({"event.before": acceptance_success_before}, True),
+            ({"event.before": "dd4cf755a3b95cba68c44fee2b8b5228a00bb53e"}, False),
+            ({"event.before": "0f8328a394ed085e3bea3eb8efa3b887de13158b"}, False),
+            ({"event.before": acceptance_success_before[:-1] + "1"}, False),
+            ({"event.before": acceptance_success_before, "run_attempt": "2"}, False),
+            ({"event.before": acceptance_success_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": split_intake_c48_before}, True),
             ({"event.before": split_intake_c48_before[:-1] + "1"}, False),
             ({"event.before": split_intake_c48_before, "run_attempt": "2"}, False),
@@ -1867,6 +1940,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     lost_c46_push_before,
                     record_upload_c47_before,
                     split_intake_c48_before,
+                    acceptance_success_before,
                 ],
                 windows,
             )

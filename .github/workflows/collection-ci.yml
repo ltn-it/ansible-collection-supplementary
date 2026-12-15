@@ -456,6 +456,7 @@ jobs:
       full_matrix: ${{ steps.impact.outputs.full_matrix }}
       c60_heavy_only: ${{ steps.c60-heavy-only.outputs.enabled }}
       g06_acceptance_only: ${{ steps.c60-heavy-only.outputs.acceptance_only }}
+      g06_operating_only: ${{ steps.c60-heavy-only.outputs.operating_only }}
       selection: ${{ steps.impact.outputs.selection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -482,6 +483,7 @@ jobs:
           set -euo pipefail
           enabled=false
           acceptance_only=false
+          operating_only=false
           if [ "$REPOSITORY" = ltn-it/ansible-collection-supplementary ] &&
              [ "$EVENT_NAME" = push ] &&
              [ "$EVENT_REF" = refs/heads/main ] &&
@@ -497,14 +499,17 @@ jobs:
               0de9518cf85654e05d4b252f62b67ddd9cbddd51) acceptance_only=true ;;
               0f8328a394ed085e3bea3eb8efa3b887de13158b) acceptance_only=true ;;
               dd4cf755a3b95cba68c44fee2b8b5228a00bb53e) acceptance_only=true ;;
+              4d972b3d30dc1d1892d63242a43bc24334f3d3c0) operating_only=true ;;
             esac
           fi
-          printf 'enabled=%s\nacceptance_only=%s\n' "$enabled" "$acceptance_only" >> "$GITHUB_OUTPUT"
+          printf 'enabled=%s\nacceptance_only=%s\noperating_only=%s\n' \
+            "$enabled" "$acceptance_only" "$operating_only" >> "$GITHUB_OUTPUT"
       - name: Select affected Keycloak quality profiles
         id: impact
         env:
           EXECUTION_MODE: ${{ inputs.execution_mode || '' }}
           G06_ACCEPTANCE_ONLY: ${{ steps.c60-heavy-only.outputs.acceptance_only }}
+          G06_OPERATING_ONLY: ${{ steps.c60-heavy-only.outputs.operating_only }}
         run: |
           set -euo pipefail
           selection="$(python scripts/select-quality-impact.py \
@@ -526,6 +531,13 @@ jobs:
               selection["full_matrix"] = False
               selection["keycloak_required"] = False
               selection["reason"] = "protected G06 Application Acceptance following verified Heavy"
+          if os.environ.get("G06_OPERATING_ONLY") == "true":
+              selection["profiles"]["heavy"] = False
+              selection["profiles"]["application_acceptance"] = False
+              selection["full_matrix"] = False
+              selection["keycloak_required"] = False
+              selection["runtime_evidence_required"] = False
+              selection["reason"] = "protected G06 operating drills following verified Application Acceptance"
           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
               stream.write(f"tiny_required={str(selection['profiles']['tiny']).lower()}\n")
               stream.write(f"heavy_required={str(selection['profiles']['heavy']).lower()}\n")
@@ -1041,7 +1053,8 @@ jobs:
        github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4' ||
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
-       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090') &&
+       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1052,7 +1065,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@4d3747b86d39469aa10dd614014ede3ea1b3d33d
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
     with:
       profile: operating
       operating-case: failure
@@ -1114,7 +1127,8 @@ jobs:
        github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4' ||
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
-       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090') &&
+       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1125,7 +1139,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@4d3747b86d39469aa10dd614014ede3ea1b3d33d
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1187,7 +1201,8 @@ jobs:
        github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4' ||
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
-       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090') &&
+       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1198,7 +1213,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@4d3747b86d39469aa10dd614014ede3ea1b3d33d
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
     with:
       profile: operating
       operating-case: expiry-controller-loss
@@ -1222,6 +1237,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_operating_only != 'true' &&
       needs.quality-matrix.outputs.g06_acceptance_only != 'true' &&
       needs.quality-matrix.outputs.runtime_evidence_required == 'true'
     needs: [lint-sanity, build-install, role-coverage, quality-matrix, tiny, heavy, acceptance]
@@ -1770,6 +1786,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_operating_only != 'true' &&
       needs.quality-matrix.outputs.g06_acceptance_only != 'true' &&
       (needs.security-classification.outputs.security-release == 'false' ||
        (needs.security-classification.outputs.security-release == 'true' &&
@@ -2518,6 +2535,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.quality-matrix.outputs.c60_heavy_only != 'true' &&
+      needs.quality-matrix.outputs.g06_operating_only != 'true' &&
       needs.quality-matrix.outputs.g06_acceptance_only != 'true'
     needs:
       - lint-sanity
