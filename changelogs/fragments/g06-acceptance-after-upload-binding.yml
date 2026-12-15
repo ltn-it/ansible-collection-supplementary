@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    Bind the protected G06 Application Acceptance follow-up to the exact
+    terminal attempt whose report upload was not registered by Runner01.
