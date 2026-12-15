@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "59bc5b4f89c326fd8f0c7813d86b6d271adcd34b"
+G06_OPERATING_VALIDATION_MAIN = "15590c7cb52ebf7dc6d68f1419bb76ef0cf06144"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -496,7 +496,7 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_operating_window_keeps_tiny_and_skips_business_and_release_paths(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         steps = {step["id"]: step for step in jobs["quality-matrix"]["steps"] if "id" in step}
-        predecessor = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
+        predecessor = "eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4"
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
             jobs["quality-matrix"]["outputs"]["g06_operating_only"],
@@ -1384,6 +1384,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         record_upload_c47_before = "189f555fc19479d1d04e54ee145f5eea6d551daf"
         split_intake_c48_before = "2dcaf832d96796261f25ebdf49706057198f5090"
         acceptance_success_before = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
+        skipped_operating_before = "eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1397,6 +1398,11 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         }
         examples = [
             ({"event.before": acceptance_success_before}, True),
+            ({"event.before": skipped_operating_before}, True),
+            ({"event.before": skipped_operating_before[:-1] + "5"}, False),
+            ({"event.before": skipped_operating_before, "run_attempt": "2"}, False),
+            ({"event.before": skipped_operating_before, "event_name": "workflow_dispatch"}, False),
+            ({"event.before": skipped_operating_before, "cancelled": "true"}, False),
             ({"event.before": "dd4cf755a3b95cba68c44fee2b8b5228a00bb53e"}, False),
             ({"event.before": "0f8328a394ed085e3bea3eb8efa3b887de13158b"}, False),
             ({"event.before": acceptance_success_before[:-1] + "1"}, False),
@@ -1888,7 +1894,9 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         executable = shutil.which("bash")
         assert executable
         for case in ("failure", "broker-cancel", "expiry-controller-loss"):
-            guard = jobs["g06-operating-" + case]["if"]
+            job = jobs["g06-operating-" + case]
+            self.assertRegex(job["if"], r"^\$\{\{\s*!cancelled\(\)\s*&&")
+            guard = job["if"].removeprefix("${{").removesuffix("}}").strip()
             windows = re.findall(r"github\.event\.before == '([0-9a-f]{40})'", guard)
             self.assertEqual(
                 [
@@ -1941,16 +1949,29 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     record_upload_c47_before,
                     split_intake_c48_before,
                     acceptance_success_before,
+                    skipped_operating_before,
                 ],
                 windows,
             )
-            for changes, wanted in examples:
+            needs = {f"needs.{name}.result": "success" for name in job["needs"]}
+            blocked = [
+                ({"event.before": skipped_operating_before, key: result}, False)
+                for key in needs
+                for result in ("failure", "cancelled", "skipped")
+            ]
+            for changes, wanted in examples + blocked:
                 with self.subTest(case=case, changes=changes):
-                    values = baseline | changes
+                    values = baseline | needs | changes
+                    guard_with_status = guard.replace("!cancelled()", "! -n '" + values.get("cancelled", "") + "'")
+                    guard_with_status = re.sub(
+                        r"needs\.[a-z0-9-]+\.result",
+                        lambda match, status=values: "'" + status[match[0]] + "'",
+                        guard_with_status,
+                    )
                     condition = re.sub(
                         r"github\.([a-z_]+(?:\.[a-z_]+)?)",
                         lambda match, values=values: "'" + values[match[1]] + "'",
-                        guard,
+                        guard_with_status,
                     )
                     condition = " ".join(condition.split())
                     self.assertRegex(condition, r"^[a-zA-Z0-9' /._=!&|()\[\]-]+$")

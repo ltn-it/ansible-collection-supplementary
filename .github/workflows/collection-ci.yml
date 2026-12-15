@@ -499,7 +499,7 @@ jobs:
               0de9518cf85654e05d4b252f62b67ddd9cbddd51) acceptance_only=true ;;
               0f8328a394ed085e3bea3eb8efa3b887de13158b) acceptance_only=true ;;
               dd4cf755a3b95cba68c44fee2b8b5228a00bb53e) acceptance_only=true ;;
-              4d972b3d30dc1d1892d63242a43bc24334f3d3c0) operating_only=true ;;
+              4d972b3d30dc1d1892d63242a43bc24334f3d3c0|eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4) operating_only=true ;;
             esac
           fi
           printf 'enabled=%s\nacceptance_only=%s\noperating_only=%s\n' \
@@ -1004,6 +1004,10 @@ jobs:
     # Retain every recorded predecessor, including the failed-with-effects
     # 8926, post-publication 086d, and pre-lease cfd2 executions. Root preserves history.
     if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
+      needs.heavy.result == 'success' &&
+      needs.acceptance.result == 'success' &&
       github.repository == 'ltn-it/ansible-collection-supplementary' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       (github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f' ||
@@ -1054,18 +1058,19 @@ jobs:
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
        github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
-       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0' ||
+       github.event.before == 'eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
-      github.triggering_actor == github.actor
+      github.triggering_actor == github.actor }}
     needs: [build-install, heavy, acceptance]
     permissions:
       contents: read
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@15590c7cb52ebf7dc6d68f1419bb76ef0cf06144
     with:
       profile: operating
       operating-case: failure
@@ -1078,6 +1083,11 @@ jobs:
     # Retain every recorded predecessor, including the failed-with-effects
     # 8926, post-publication 086d, and pre-lease cfd2 executions. Root preserves history.
     if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
+      needs.heavy.result == 'success' &&
+      needs.acceptance.result == 'success' &&
+      needs.g06-operating-failure.result == 'success' &&
       github.repository == 'ltn-it/ansible-collection-supplementary' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       (github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f' ||
@@ -1128,18 +1138,19 @@ jobs:
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
        github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
-       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0' ||
+       github.event.before == 'eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
-      github.triggering_actor == github.actor
+      github.triggering_actor == github.actor }}
     needs: [build-install, heavy, acceptance, g06-operating-failure]
     permissions:
       contents: read
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@15590c7cb52ebf7dc6d68f1419bb76ef0cf06144
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1152,6 +1163,11 @@ jobs:
     # Retain every recorded predecessor, including the failed-with-effects
     # 8926, post-publication 086d, and pre-lease cfd2 executions. Root preserves history.
     if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
+      needs.heavy.result == 'success' &&
+      needs.acceptance.result == 'success' &&
+      needs.g06-operating-broker-cancel.result == 'success' &&
       github.repository == 'ltn-it/ansible-collection-supplementary' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       (github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f' ||
@@ -1202,18 +1218,19 @@ jobs:
        github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
        github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
        github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
-       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0') &&
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0' ||
+       github.event.before == 'eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
-      github.triggering_actor == github.actor
+      github.triggering_actor == github.actor }}
     needs: [build-install, heavy, acceptance, g06-operating-broker-cancel]
     permissions:
       contents: read
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@59bc5b4f89c326fd8f0c7813d86b6d271adcd34b
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@15590c7cb52ebf7dc6d68f1419bb76ef0cf06144
     with:
       profile: operating
       operating-case: expiry-controller-loss

@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - Require successful build and quality checks explicitly before each protected G06 operating case.
+    Preserve the serial order when the business profiles are intentionally skipped.
