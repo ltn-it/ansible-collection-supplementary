@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - Continue protected Keycloak application acceptance after a closed lease and a failed final observer.
