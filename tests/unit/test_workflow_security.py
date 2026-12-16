@@ -1314,9 +1314,11 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ):
                 self.assertIn(required, guard)
             self.assertEqual(job["uses"], callee)
-            expected_needs = ["build-install", "heavy", "acceptance", previous] if previous else [
-                "build-install", "tiny", "heavy", "acceptance"
-            ]
+            expected_needs = (
+                ["build-install", "heavy", "acceptance", previous]
+                if previous
+                else ["build-install", "tiny", "heavy", "acceptance"]
+            )
             self.assertEqual(job["needs"], expected_needs)
             self.assertEqual(
                 job["permissions"], {"contents": "read", "actions": "read", "checks": "read", "id-token": "write"}
