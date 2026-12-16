@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "4447edb2a28b5ae6778e1d6219ba0e6c7321e469"
+G06_OPERATING_VALIDATION_MAIN = "0f0fbee2faac8f67f2791710792de892f31fb8e1"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
