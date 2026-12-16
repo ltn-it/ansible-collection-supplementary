@@ -1,4 +1,4 @@
 ---
 bugfixes:
-  - Require successful build and quality checks explicitly before each protected G06 operating case.
+  - Require successful build, Tiny, and quality checks explicitly before starting the protected G06 operating cases.
     Preserve the serial order when the business profiles are intentionally skipped.

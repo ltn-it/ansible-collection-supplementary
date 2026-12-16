@@ -1006,6 +1006,7 @@ jobs:
     if: >-
       ${{ !cancelled() &&
       needs.build-install.result == 'success' &&
+      needs.tiny.result == 'success' &&
       needs.heavy.result == 'success' &&
       needs.acceptance.result == 'success' &&
       github.repository == 'ltn-it/ansible-collection-supplementary' &&
@@ -1064,7 +1065,7 @@ jobs:
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
       github.triggering_actor == github.actor }}
-    needs: [build-install, heavy, acceptance]
+    needs: [build-install, tiny, heavy, acceptance]
     permissions:
       contents: read
       actions: read
