@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    Allow the protected G06 operating cases to continue from the original push
+    that stopped before its operating configuration was sealed.
