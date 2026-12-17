@@ -500,7 +500,7 @@ jobs:
               0f8328a394ed085e3bea3eb8efa3b887de13158b) acceptance_only=true ;;
               dd4cf755a3b95cba68c44fee2b8b5228a00bb53e) acceptance_only=true ;;
               4d972b3d30dc1d1892d63242a43bc24334f3d3c0|eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4) operating_only=true ;;
-              189b394385d05ac7235763ca52da0c7119912142) operating_only=true ;;
+              189b394385d05ac7235763ca52da0c7119912142|ce54922919fb8a649dfe384bf651890b23fcc549) operating_only=true ;;
             esac
           fi
           printf 'enabled=%s\nacceptance_only=%s\noperating_only=%s\n' \

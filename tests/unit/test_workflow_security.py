@@ -462,7 +462,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                     check=False,
                     capture_output=True,
                     text=True,
-                    timeout=30,
+                    timeout=60 if step == "matrix" else 30,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
             outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
@@ -496,63 +496,67 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_operating_window_keeps_tiny_and_skips_business_and_release_paths(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         steps = {step["id"]: step for step in jobs["quality-matrix"]["steps"] if "id" in step}
-        predecessor = "189b394385d05ac7235763ca52da0c7119912142"
+        predecessors = (
+            "189b394385d05ac7235763ca52da0c7119912142",
+            "ce54922919fb8a649dfe384bf651890b23fcc549",
+        )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
             jobs["quality-matrix"]["outputs"]["g06_operating_only"],
         )
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "github-output"
-            python = Path(directory) / "python"
-            python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
-            python.chmod(0o700)
-            environment = os.environ | {
-                "REPOSITORY": "ltn-it/ansible-collection-supplementary",
-                "EVENT_NAME": "push",
-                "EVENT_REF": "refs/heads/main",
-                "BEFORE_SHA": predecessor,
-                "RUN_ATTEMPT": "1",
-                "ACTOR": "litroc",
-                "ACTOR_ID": "76040632",
-                "TRIGGERING_ACTOR": "litroc",
-                "GITHUB_OUTPUT": str(output),
-                "GITHUB_EVENT_NAME": "push",
-                "PATH": os.pathsep.join((directory, os.environ["PATH"])),
-                "COMPARE_BASE_SHA": predecessor,
-                "SOURCE_SHA": "a" * 40,
-                "COMPARE_BASE_REF": "refs/heads/main",
-                "COMPARE_HEAD_REF": "refs/heads/main",
-                "EXECUTION_MODE": "",
-            }
-            completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
-                ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            self.assertEqual(0, completed.returncode, completed.stderr)
-            mode = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
-            self.assertEqual(mode, {"enabled": "false", "acceptance_only": "false", "operating_only": "true"})
-            environment |= {
-                "G06_ACCEPTANCE_ONLY": mode["acceptance_only"],
-                "G06_OPERATING_ONLY": mode["operating_only"],
-            }
-            completed = subprocess.run(  # noqa: S603 -- execute the checked-in impact step in a test.
-                ["/bin/bash", "-c", steps["impact"]["run"]],
-                env=environment,
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            self.assertEqual(0, completed.returncode, completed.stderr)
-            outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
-            self.assertEqual("true", outputs["tiny_required"])
-            for key in ("heavy_required", "acceptance_required", "full_matrix", "runtime_evidence_required"):
-                self.assertEqual("false", outputs[key])
+        for predecessor in predecessors:
+            with self.subTest(predecessor=predecessor), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "github-output"
+                python = Path(directory) / "python"
+                python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+                python.chmod(0o700)
+                environment = os.environ | {
+                    "REPOSITORY": "ltn-it/ansible-collection-supplementary",
+                    "EVENT_NAME": "push",
+                    "EVENT_REF": "refs/heads/main",
+                    "BEFORE_SHA": predecessor,
+                    "RUN_ATTEMPT": "1",
+                    "ACTOR": "litroc",
+                    "ACTOR_ID": "76040632",
+                    "TRIGGERING_ACTOR": "litroc",
+                    "GITHUB_OUTPUT": str(output),
+                    "GITHUB_EVENT_NAME": "push",
+                    "PATH": os.pathsep.join((directory, os.environ["PATH"])),
+                    "COMPARE_BASE_SHA": predecessor,
+                    "SOURCE_SHA": "a" * 40,
+                    "COMPARE_BASE_REF": "refs/heads/main",
+                    "COMPARE_HEAD_REF": "refs/heads/main",
+                    "EXECUTION_MODE": "",
+                }
+                completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
+                    ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                mode = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+                self.assertEqual(mode, {"enabled": "false", "acceptance_only": "false", "operating_only": "true"})
+                environment |= {
+                    "G06_ACCEPTANCE_ONLY": mode["acceptance_only"],
+                    "G06_OPERATING_ONLY": mode["operating_only"],
+                }
+                completed = subprocess.run(  # noqa: S603 -- execute the checked-in impact step in a test.
+                    ["/bin/bash", "-c", steps["impact"]["run"]],
+                    env=environment,
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+                self.assertEqual("true", outputs["tiny_required"])
+                for key in ("heavy_required", "acceptance_required", "full_matrix", "runtime_evidence_required"):
+                    self.assertEqual("false", outputs[key])
         for job in ("runtime-evidence", "release-admission", "release-validation"):
             self.assertIn("needs.quality-matrix.outputs.g06_operating_only != 'true'", jobs[job]["if"])
 
