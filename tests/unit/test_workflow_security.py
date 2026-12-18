@@ -1312,6 +1312,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c'",
                 "github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf'",
                 "github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090'",
+                "github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1395,6 +1396,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         acceptance_success_before = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
         skipped_operating_before = "eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4"
         prelease_operating_before = "189b394385d05ac7235763ca52da0c7119912142"
+        collector_prelease_failure = "ce54922919fb8a649dfe384bf651890b23fcc549"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1410,6 +1412,9 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": acceptance_success_before}, True),
             ({"event.before": skipped_operating_before}, True),
             ({"event.before": prelease_operating_before}, True),
+            ({"event.before": collector_prelease_failure}, True),
+            ({"event.before": collector_prelease_failure, "run_attempt": "2"}, False),
+            ({"event.before": collector_prelease_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -1964,6 +1969,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     acceptance_success_before,
                     skipped_operating_before,
                     prelease_operating_before,
+                    collector_prelease_failure,
                 ],
                 windows,
             )
