@@ -1,0 +1,6 @@
+---
+bugfixes:
+  - >-
+    G06 operating cases - admit one protected Main successor after the exact
+    terminal failure run that sealed no lease or VM, while retaining the
+    original actor, attempt, Runner01, and Root continuation checks.
