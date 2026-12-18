@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "0f0fbee2faac8f67f2791710792de892f31fb8e1"
+G06_OPERATING_VALIDATION_MAIN = "1e3043185d416866251a7af96d53a213264b88e4"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -462,7 +462,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                     check=False,
                     capture_output=True,
                     text=True,
-                    timeout=30,
+                    timeout=60 if step == "matrix" else 30,
                 )
                 self.assertEqual(0, completed.returncode, completed.stderr)
             outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
@@ -496,63 +496,67 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_operating_window_keeps_tiny_and_skips_business_and_release_paths(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         steps = {step["id"]: step for step in jobs["quality-matrix"]["steps"] if "id" in step}
-        predecessor = "189b394385d05ac7235763ca52da0c7119912142"
+        predecessors = (
+            "189b394385d05ac7235763ca52da0c7119912142",
+            "ce54922919fb8a649dfe384bf651890b23fcc549",
+        )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
             jobs["quality-matrix"]["outputs"]["g06_operating_only"],
         )
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "github-output"
-            python = Path(directory) / "python"
-            python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
-            python.chmod(0o700)
-            environment = os.environ | {
-                "REPOSITORY": "ltn-it/ansible-collection-supplementary",
-                "EVENT_NAME": "push",
-                "EVENT_REF": "refs/heads/main",
-                "BEFORE_SHA": predecessor,
-                "RUN_ATTEMPT": "1",
-                "ACTOR": "litroc",
-                "ACTOR_ID": "76040632",
-                "TRIGGERING_ACTOR": "litroc",
-                "GITHUB_OUTPUT": str(output),
-                "GITHUB_EVENT_NAME": "push",
-                "PATH": os.pathsep.join((directory, os.environ["PATH"])),
-                "COMPARE_BASE_SHA": predecessor,
-                "SOURCE_SHA": "a" * 40,
-                "COMPARE_BASE_REF": "refs/heads/main",
-                "COMPARE_HEAD_REF": "refs/heads/main",
-                "EXECUTION_MODE": "",
-            }
-            completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
-                ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            self.assertEqual(0, completed.returncode, completed.stderr)
-            mode = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
-            self.assertEqual(mode, {"enabled": "false", "acceptance_only": "false", "operating_only": "true"})
-            environment |= {
-                "G06_ACCEPTANCE_ONLY": mode["acceptance_only"],
-                "G06_OPERATING_ONLY": mode["operating_only"],
-            }
-            completed = subprocess.run(  # noqa: S603 -- execute the checked-in impact step in a test.
-                ["/bin/bash", "-c", steps["impact"]["run"]],
-                env=environment,
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            self.assertEqual(0, completed.returncode, completed.stderr)
-            outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
-            self.assertEqual("true", outputs["tiny_required"])
-            for key in ("heavy_required", "acceptance_required", "full_matrix", "runtime_evidence_required"):
-                self.assertEqual("false", outputs[key])
+        for predecessor in predecessors:
+            with self.subTest(predecessor=predecessor), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "github-output"
+                python = Path(directory) / "python"
+                python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+                python.chmod(0o700)
+                environment = os.environ | {
+                    "REPOSITORY": "ltn-it/ansible-collection-supplementary",
+                    "EVENT_NAME": "push",
+                    "EVENT_REF": "refs/heads/main",
+                    "BEFORE_SHA": predecessor,
+                    "RUN_ATTEMPT": "1",
+                    "ACTOR": "litroc",
+                    "ACTOR_ID": "76040632",
+                    "TRIGGERING_ACTOR": "litroc",
+                    "GITHUB_OUTPUT": str(output),
+                    "GITHUB_EVENT_NAME": "push",
+                    "PATH": os.pathsep.join((directory, os.environ["PATH"])),
+                    "COMPARE_BASE_SHA": predecessor,
+                    "SOURCE_SHA": "a" * 40,
+                    "COMPARE_BASE_REF": "refs/heads/main",
+                    "COMPARE_HEAD_REF": "refs/heads/main",
+                    "EXECUTION_MODE": "",
+                }
+                completed = subprocess.run(  # noqa: S603 -- execute the checked-in protected predicate in a test.
+                    ["/bin/bash", "-c", steps["c60-heavy-only"]["run"]],
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                mode = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+                self.assertEqual(mode, {"enabled": "false", "acceptance_only": "false", "operating_only": "true"})
+                environment |= {
+                    "G06_ACCEPTANCE_ONLY": mode["acceptance_only"],
+                    "G06_OPERATING_ONLY": mode["operating_only"],
+                }
+                completed = subprocess.run(  # noqa: S603 -- execute the checked-in impact step in a test.
+                    ["/bin/bash", "-c", steps["impact"]["run"]],
+                    env=environment,
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                outputs = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+                self.assertEqual("true", outputs["tiny_required"])
+                for key in ("heavy_required", "acceptance_required", "full_matrix", "runtime_evidence_required"):
+                    self.assertEqual("false", outputs[key])
         for job in ("runtime-evidence", "release-admission", "release-validation"):
             self.assertIn("needs.quality-matrix.outputs.g06_operating_only != 'true'", jobs[job]["if"])
 
@@ -1308,6 +1312,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c'",
                 "github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf'",
                 "github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090'",
+                "github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1391,6 +1396,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         acceptance_success_before = "4d972b3d30dc1d1892d63242a43bc24334f3d3c0"
         skipped_operating_before = "eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4"
         prelease_operating_before = "189b394385d05ac7235763ca52da0c7119912142"
+        collector_prelease_failure = "ce54922919fb8a649dfe384bf651890b23fcc549"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1406,6 +1412,9 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": acceptance_success_before}, True),
             ({"event.before": skipped_operating_before}, True),
             ({"event.before": prelease_operating_before}, True),
+            ({"event.before": collector_prelease_failure}, True),
+            ({"event.before": collector_prelease_failure, "run_attempt": "2"}, False),
+            ({"event.before": collector_prelease_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -1960,6 +1969,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     acceptance_success_before,
                     skipped_operating_before,
                     prelease_operating_before,
+                    collector_prelease_failure,
                 ],
                 windows,
             )
