@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "007a1f1697068523c94545952ad62926a1d78227"
+G06_OPERATING_VALIDATION_MAIN = "d18721c444ebdbd299bc7bb2514e189c350b6298"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -502,6 +502,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "98580f1c954c97fde35783b9287b5bbb8536630f",
             "764d912d07374f9f1bf6e57cceb72b62459c5f02",
             "93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6",
+            "c3d1db8a9eac54a13200a8eedfc3132eeec76835",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1319,6 +1320,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f'",
                 "github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02'",
                 "github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6'",
+                "github.event.before == 'c3d1db8a9eac54a13200a8eedfc3132eeec76835'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1406,6 +1408,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         terminal_operating_failure = "98580f1c954c97fde35783b9287b5bbb8536630f"
         terminal_operating_observer = "764d912d07374f9f1bf6e57cceb72b62459c5f02"
         hosted_refusal_before = "93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6"
+        preseal_expiry_before = "c3d1db8a9eac54a13200a8eedfc3132eeec76835"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1427,12 +1430,15 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": terminal_operating_failure}, True),
             ({"event.before": terminal_operating_observer}, True),
             ({"event.before": hosted_refusal_before}, True),
+            ({"event.before": preseal_expiry_before}, True),
             ({"event.before": terminal_operating_failure, "run_attempt": "2"}, False),
             ({"event.before": terminal_operating_observer, "run_attempt": "2"}, False),
             ({"event.before": hosted_refusal_before, "run_attempt": "2"}, False),
+            ({"event.before": preseal_expiry_before, "run_attempt": "2"}, False),
             ({"event.before": terminal_operating_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": terminal_operating_observer, "event_name": "workflow_dispatch"}, False),
             ({"event.before": hosted_refusal_before, "event_name": "workflow_dispatch"}, False),
+            ({"event.before": preseal_expiry_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -1991,6 +1997,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     terminal_operating_failure,
                     terminal_operating_observer,
                     hosted_refusal_before,
+                    preseal_expiry_before,
                 ],
                 windows,
             )
