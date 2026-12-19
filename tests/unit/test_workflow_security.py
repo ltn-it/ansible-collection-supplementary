@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "1e3043185d416866251a7af96d53a213264b88e4"
+G06_OPERATING_VALIDATION_MAIN = "fd446b6b893bbde54d414df9920c5bca5d86c67c"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -499,6 +499,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         predecessors = (
             "189b394385d05ac7235763ca52da0c7119912142",
             "ce54922919fb8a649dfe384bf651890b23fcc549",
+            "98580f1c954c97fde35783b9287b5bbb8536630f",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1313,6 +1314,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf'",
                 "github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090'",
                 "github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549'",
+                "github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1397,6 +1399,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         skipped_operating_before = "eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4"
         prelease_operating_before = "189b394385d05ac7235763ca52da0c7119912142"
         collector_prelease_failure = "ce54922919fb8a649dfe384bf651890b23fcc549"
+        terminal_operating_failure = "98580f1c954c97fde35783b9287b5bbb8536630f"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1415,6 +1418,9 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": collector_prelease_failure}, True),
             ({"event.before": collector_prelease_failure, "run_attempt": "2"}, False),
             ({"event.before": collector_prelease_failure, "event_name": "workflow_dispatch"}, False),
+            ({"event.before": terminal_operating_failure}, True),
+            ({"event.before": terminal_operating_failure, "run_attempt": "2"}, False),
+            ({"event.before": terminal_operating_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -1970,6 +1976,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     skipped_operating_before,
                     prelease_operating_before,
                     collector_prelease_failure,
+                    terminal_operating_failure,
                 ],
                 windows,
             )

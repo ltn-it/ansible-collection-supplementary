@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Allow the operating drills after the verified closed failure run through the protected Main push.
