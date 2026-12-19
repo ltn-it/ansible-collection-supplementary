@@ -502,6 +502,7 @@ jobs:
               4d972b3d30dc1d1892d63242a43bc24334f3d3c0|eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4) operating_only=true ;;
               189b394385d05ac7235763ca52da0c7119912142|ce54922919fb8a649dfe384bf651890b23fcc549) operating_only=true ;;
               98580f1c954c97fde35783b9287b5bbb8536630f|764d912d07374f9f1bf6e57cceb72b62459c5f02) operating_only=true ;;
+              93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6) operating_only=true ;;
             esac
           fi
           printf 'enabled=%s\nacceptance_only=%s\noperating_only=%s\n' \
@@ -1066,7 +1067,8 @@ jobs:
        github.event.before == '189b394385d05ac7235763ca52da0c7119912142' ||
        github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549' ||
        github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f' ||
-       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02') &&
+       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02' ||
+       github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1077,7 +1079,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@fd446b6b893bbde54d414df9920c5bca5d86c67c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@007a1f1697068523c94545952ad62926a1d78227
     with:
       profile: operating
       operating-case: failure
@@ -1150,7 +1152,8 @@ jobs:
        github.event.before == '189b394385d05ac7235763ca52da0c7119912142' ||
        github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549' ||
        github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f' ||
-       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02') &&
+       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02' ||
+       github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1161,7 +1164,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@fd446b6b893bbde54d414df9920c5bca5d86c67c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@007a1f1697068523c94545952ad62926a1d78227
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1234,7 +1237,8 @@ jobs:
        github.event.before == '189b394385d05ac7235763ca52da0c7119912142' ||
        github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549' ||
        github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f' ||
-       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02') &&
+       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02' ||
+       github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6') &&
       github.run_attempt == 1 &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
@@ -1245,7 +1249,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@fd446b6b893bbde54d414df9920c5bca5d86c67c
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@007a1f1697068523c94545952ad62926a1d78227
     with:
       profile: operating
       operating-case: expiry-controller-loss
