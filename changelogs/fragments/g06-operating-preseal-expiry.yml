@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Allow the three protected operating checks to continue from the original push that expired before intake sealing.
