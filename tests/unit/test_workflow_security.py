@@ -500,6 +500,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "189b394385d05ac7235763ca52da0c7119912142",
             "ce54922919fb8a649dfe384bf651890b23fcc549",
             "98580f1c954c97fde35783b9287b5bbb8536630f",
+            "764d912d07374f9f1bf6e57cceb72b62459c5f02",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1315,6 +1316,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090'",
                 "github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549'",
                 "github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f'",
+                "github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1400,6 +1402,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         prelease_operating_before = "189b394385d05ac7235763ca52da0c7119912142"
         collector_prelease_failure = "ce54922919fb8a649dfe384bf651890b23fcc549"
         terminal_operating_failure = "98580f1c954c97fde35783b9287b5bbb8536630f"
+        terminal_operating_observer = "764d912d07374f9f1bf6e57cceb72b62459c5f02"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1419,8 +1422,11 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": collector_prelease_failure, "run_attempt": "2"}, False),
             ({"event.before": collector_prelease_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": terminal_operating_failure}, True),
+            ({"event.before": terminal_operating_observer}, True),
             ({"event.before": terminal_operating_failure, "run_attempt": "2"}, False),
+            ({"event.before": terminal_operating_observer, "run_attempt": "2"}, False),
             ({"event.before": terminal_operating_failure, "event_name": "workflow_dispatch"}, False),
+            ({"event.before": terminal_operating_observer, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -1977,6 +1983,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     prelease_operating_before,
                     collector_prelease_failure,
                     terminal_operating_failure,
+                    terminal_operating_observer,
                 ],
                 windows,
             )
