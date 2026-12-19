@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Allow the three operating drills to continue after the hosted validation refused the previous push.
