@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Continue the operating drills after a successful failure drill with a timed-out final observation.
