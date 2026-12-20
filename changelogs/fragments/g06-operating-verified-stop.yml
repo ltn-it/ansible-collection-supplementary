@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Continue the three protected operating checks after the verified stop of the previous run.
