@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Continue the three protected operating checks after the previous run completed execution but failed its final check.
