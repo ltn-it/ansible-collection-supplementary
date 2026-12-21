@@ -1,3 +1,6 @@
 ---
 bugfixes:
-  - Continue the three protected operating checks after the previous run completed execution but failed its final check.
+  - >-
+    After the previous run failed its final check, run the protected broker cancellation
+    check first, then controller expiry and finally the failure drill. Each subsequent
+    check requires its predecessor to succeed.

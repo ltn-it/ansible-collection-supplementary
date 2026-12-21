@@ -1012,6 +1012,94 @@ jobs:
     if: >-
       ${{ !cancelled() &&
       needs.build-install.result == 'success' &&
+      needs.heavy.result == 'success' &&
+      needs.acceptance.result == 'success' &&
+      needs.g06-operating-expiry-controller-loss.result == 'success' &&
+      github.repository == 'ltn-it/ansible-collection-supplementary' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f' ||
+       github.event.before == '14e3abd5d1fa0cfad14d52ec83483b761de207f0' ||
+       github.event.before == 'f27c1d4edff75377f285275cec9bfec6bc3081f6' ||
+       github.event.before == '3d84e26d90cc778fb8c4f462ce481584da57fb5a' ||
+       github.event.before == 'f138a227d9eee41ea698b1a6f3b9a05f7ae3e18d' ||
+       github.event.before == '8926e7f535f158d4af89e4ac68149ff0b8ab740d' ||
+       github.event.before == '086d039c8c58bc91edfeacadf508c207a03a58b5' ||
+       github.event.before == 'cfd2e8ca4cbcf58a1a22cf37f2a8336bba19cb85' ||
+       github.event.before == '8345d447e65609e66eac616afbeb3b5d4bc362be' ||
+       github.event.before == '86f3cb46e5856c4066cac14e73f46c3cefb8453e' ||
+       github.event.before == '5604f19544f97b572272496fd61f5c4949d45fba' ||
+       github.event.before == 'e403e0fffa9318be82718b29e854ab7a3a6da98c' ||
+       github.event.before == '69d2ccf034dfe5c64c0fda8fc037569fc9b96ff6' ||
+       github.event.before == 'e42b0cdd65536e3749f6c405ec23955e5aaa419b' ||
+       github.event.before == '8edd19c61a8faffe10d6c570cc3ad8338750f475' ||
+       github.event.before == '5759a628d9fadb258036390483cb158c8ea36570' ||
+       github.event.before == 'a2d4a7e906eec88b250af82375d82592f9b2380f' ||
+       github.event.before == '33c97bee9d37f3b1901765d5ffc59a79823c7534' ||
+       github.event.before == 'd2490ec0841ff5c372840aae06ce75a3d5a3f627' ||
+       github.event.before == '8cf199eedd68e653f97a4739a5d0b2e7235f91f5' ||
+       github.event.before == 'aca24665c7d0e192974e1bb030737a349c6b70db' ||
+       github.event.before == 'af5a45eca7e7dcaa85af8bea3e6d77c775fd8b9a' ||
+       github.event.before == '98157a078b130bc6daa61adb5bc76e17e4acac2c' ||
+       github.event.before == 'e14d885efe872712030a144494b00df980acfa38' ||
+       github.event.before == '91f581f565ce21beb1b4ce3a59c71c8d332c951f' ||
+       github.event.before == '462614f6c6f236383e51220828ee0b2d6af7d9c7' ||
+       github.event.before == '41c24d2b020d702d0009a1b0f0dd50d4c75c9477' ||
+       github.event.before == '5f95e001877ed7141fb12dd939a40ee8bde84498' ||
+       github.event.before == '87e2542ed25827982daee69511fc3b83e4d63a43' ||
+       github.event.before == '25bd401d56395e468609ba89d8b2088a2aae9664' ||
+       github.event.before == '9acadd64b6378d376c9dfe89d9c5c1b449fdeee6' ||
+       github.event.before == 'd8d53f28d22aa7de9393d35db0a8ab219450d4c2' ||
+       github.event.before == '068cd546f58ff6f4cf3a5a5685e85ce066911650' ||
+       github.event.before == '949fc8d2296cc9f434b7d30626c5bb0353538116' ||
+       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9' ||
+       github.event.before == 'b4d1127e8d0a06f191ab9db418ab974b42921f55' ||
+       github.event.before == 'de0b7d70ddc9f365d1b875dcdaa9370e764c84c1' ||
+       github.event.before == '2c0c0e793ad293cc87caf1d326fa6314138cde5a' ||
+       github.event.before == '2db7fb14e69b76643e166f38682c70a63d8e9d3f' ||
+       github.event.before == 'f8c7554b3eccf17df1c99585efc01bacbe88cbc7' ||
+       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c' ||
+       github.event.before == 'c84283d05ec04bdee94ebf71093903d88dbc0a23' ||
+       github.event.before == '30054e9409b7a32175ccde30411319b456b1f5e9' ||
+       github.event.before == 'acbefa91bec7eb71de5a17fce81fbc92222340cd' ||
+       github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4' ||
+       github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
+       github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
+       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
+       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0' ||
+       github.event.before == 'eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4' ||
+       github.event.before == '189b394385d05ac7235763ca52da0c7119912142' ||
+       github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549' ||
+       github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f' ||
+       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02' ||
+       github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6' ||
+       github.event.before == 'c3d1db8a9eac54a13200a8eedfc3132eeec76835' ||
+       github.event.before == '598475acd9d4a10f3e4defb77f2fba84609be3bd' ||
+       github.event.before == 'faf06f3c50267a40f724d546bad37db86e8e1752') &&
+      github.run_attempt == 1 &&
+      ((github.actor == 'litroc' && github.actor_id == '76040632') ||
+       (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
+      github.triggering_actor == github.actor }}
+    needs: [build-install, heavy, acceptance, g06-operating-expiry-controller-loss]
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      id-token: write
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@17b9a62a8aa6dfd4de0511b32fadec50c2a6cfb8
+    with:
+      profile: operating
+      operating-case: failure
+      matrix-json: '{"include":[]}'
+      candidate-artifact: collection-candidate-${{ github.sha }}
+      source-sha: ${{ github.sha }}
+
+  g06-operating-broker-cancel:
+    name: G06 operating broker cancel
+    # Retain every recorded predecessor, including the failed-with-effects
+    # 8926, post-publication 086d, and pre-lease cfd2 executions. Root preserves history.
+    if: >-
+      ${{ !cancelled() &&
+      needs.build-install.result == 'success' &&
       needs.tiny.result == 'success' &&
       needs.heavy.result == 'success' &&
       needs.acceptance.result == 'success' &&
@@ -1080,94 +1168,6 @@ jobs:
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
       github.triggering_actor == github.actor }}
     needs: [build-install, tiny, heavy, acceptance]
-    permissions:
-      contents: read
-      actions: read
-      checks: read
-      id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@17b9a62a8aa6dfd4de0511b32fadec50c2a6cfb8
-    with:
-      profile: operating
-      operating-case: failure
-      matrix-json: '{"include":[]}'
-      candidate-artifact: collection-candidate-${{ github.sha }}
-      source-sha: ${{ github.sha }}
-
-  g06-operating-broker-cancel:
-    name: G06 operating broker cancel
-    # Retain every recorded predecessor, including the failed-with-effects
-    # 8926, post-publication 086d, and pre-lease cfd2 executions. Root preserves history.
-    if: >-
-      ${{ !cancelled() &&
-      needs.build-install.result == 'success' &&
-      needs.heavy.result == 'success' &&
-      needs.acceptance.result == 'success' &&
-      needs.g06-operating-failure.result == 'success' &&
-      github.repository == 'ltn-it/ansible-collection-supplementary' &&
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      (github.event.before == '90e7216b5d085ca4ac6238e44dcdbaa51e847d5f' ||
-       github.event.before == '14e3abd5d1fa0cfad14d52ec83483b761de207f0' ||
-       github.event.before == 'f27c1d4edff75377f285275cec9bfec6bc3081f6' ||
-       github.event.before == '3d84e26d90cc778fb8c4f462ce481584da57fb5a' ||
-       github.event.before == 'f138a227d9eee41ea698b1a6f3b9a05f7ae3e18d' ||
-       github.event.before == '8926e7f535f158d4af89e4ac68149ff0b8ab740d' ||
-       github.event.before == '086d039c8c58bc91edfeacadf508c207a03a58b5' ||
-       github.event.before == 'cfd2e8ca4cbcf58a1a22cf37f2a8336bba19cb85' ||
-       github.event.before == '8345d447e65609e66eac616afbeb3b5d4bc362be' ||
-       github.event.before == '86f3cb46e5856c4066cac14e73f46c3cefb8453e' ||
-       github.event.before == '5604f19544f97b572272496fd61f5c4949d45fba' ||
-       github.event.before == 'e403e0fffa9318be82718b29e854ab7a3a6da98c' ||
-       github.event.before == '69d2ccf034dfe5c64c0fda8fc037569fc9b96ff6' ||
-       github.event.before == 'e42b0cdd65536e3749f6c405ec23955e5aaa419b' ||
-       github.event.before == '8edd19c61a8faffe10d6c570cc3ad8338750f475' ||
-       github.event.before == '5759a628d9fadb258036390483cb158c8ea36570' ||
-       github.event.before == 'a2d4a7e906eec88b250af82375d82592f9b2380f' ||
-       github.event.before == '33c97bee9d37f3b1901765d5ffc59a79823c7534' ||
-       github.event.before == 'd2490ec0841ff5c372840aae06ce75a3d5a3f627' ||
-       github.event.before == '8cf199eedd68e653f97a4739a5d0b2e7235f91f5' ||
-       github.event.before == 'aca24665c7d0e192974e1bb030737a349c6b70db' ||
-       github.event.before == 'af5a45eca7e7dcaa85af8bea3e6d77c775fd8b9a' ||
-       github.event.before == '98157a078b130bc6daa61adb5bc76e17e4acac2c' ||
-       github.event.before == 'e14d885efe872712030a144494b00df980acfa38' ||
-       github.event.before == '91f581f565ce21beb1b4ce3a59c71c8d332c951f' ||
-       github.event.before == '462614f6c6f236383e51220828ee0b2d6af7d9c7' ||
-       github.event.before == '41c24d2b020d702d0009a1b0f0dd50d4c75c9477' ||
-       github.event.before == '5f95e001877ed7141fb12dd939a40ee8bde84498' ||
-       github.event.before == '87e2542ed25827982daee69511fc3b83e4d63a43' ||
-       github.event.before == '25bd401d56395e468609ba89d8b2088a2aae9664' ||
-       github.event.before == '9acadd64b6378d376c9dfe89d9c5c1b449fdeee6' ||
-       github.event.before == 'd8d53f28d22aa7de9393d35db0a8ab219450d4c2' ||
-       github.event.before == '068cd546f58ff6f4cf3a5a5685e85ce066911650' ||
-       github.event.before == '949fc8d2296cc9f434b7d30626c5bb0353538116' ||
-       github.event.before == '9f140a5f2cc6c50d49da791513c46b5ede56b3f9' ||
-       github.event.before == 'b4d1127e8d0a06f191ab9db418ab974b42921f55' ||
-       github.event.before == 'de0b7d70ddc9f365d1b875dcdaa9370e764c84c1' ||
-       github.event.before == '2c0c0e793ad293cc87caf1d326fa6314138cde5a' ||
-       github.event.before == '2db7fb14e69b76643e166f38682c70a63d8e9d3f' ||
-       github.event.before == 'f8c7554b3eccf17df1c99585efc01bacbe88cbc7' ||
-       github.event.before == 'e327278a00912d275e734833de85a01cc2555f2c' ||
-       github.event.before == 'c84283d05ec04bdee94ebf71093903d88dbc0a23' ||
-       github.event.before == '30054e9409b7a32175ccde30411319b456b1f5e9' ||
-       github.event.before == 'acbefa91bec7eb71de5a17fce81fbc92222340cd' ||
-       github.event.before == '94c11a345ccfec6a230ba155370d638f83adf1a4' ||
-       github.event.before == '3092105ce8c7d069837d76f5943fb6441b76609c' ||
-       github.event.before == '189f555fc19479d1d04e54ee145f5eea6d551daf' ||
-       github.event.before == '2dcaf832d96796261f25ebdf49706057198f5090' ||
-       github.event.before == '4d972b3d30dc1d1892d63242a43bc24334f3d3c0' ||
-       github.event.before == 'eb62b2e340ee25f5ca52965e6cde1b7e0ab30df4' ||
-       github.event.before == '189b394385d05ac7235763ca52da0c7119912142' ||
-       github.event.before == 'ce54922919fb8a649dfe384bf651890b23fcc549' ||
-       github.event.before == '98580f1c954c97fde35783b9287b5bbb8536630f' ||
-       github.event.before == '764d912d07374f9f1bf6e57cceb72b62459c5f02' ||
-       github.event.before == '93dc18010d94d2c09c7f529c20ea1ffd4f76b6d6' ||
-       github.event.before == 'c3d1db8a9eac54a13200a8eedfc3132eeec76835' ||
-       github.event.before == '598475acd9d4a10f3e4defb77f2fba84609be3bd' ||
-       github.event.before == 'faf06f3c50267a40f724d546bad37db86e8e1752') &&
-      github.run_attempt == 1 &&
-      ((github.actor == 'litroc' && github.actor_id == '76040632') ||
-       (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
-      github.triggering_actor == github.actor }}
-    needs: [build-install, heavy, acceptance, g06-operating-failure]
     permissions:
       contents: read
       actions: read

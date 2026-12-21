@@ -1304,7 +1304,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             "ltn-it/modulix-validation/.github/workflows/"
             f"collection-quality-profile-isolated.yml@{G06_OPERATING_VALIDATION_MAIN}"
         )
-        for case in ("failure", "broker-cancel", "expiry-controller-loss"):
+        for case in ("broker-cancel", "expiry-controller-loss", "failure"):
             name = "g06-operating-" + case
             job = jobs[name]
             guard = job["if"]
@@ -1337,6 +1337,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 else ["build-install", "tiny", "heavy", "acceptance"]
             )
             self.assertEqual(job["needs"], expected_needs)
+            self.assertCountEqual(re.findall(r"needs\.([a-z0-9-]+)\.result == 'success'", guard), expected_needs)
             self.assertEqual(
                 job["permissions"], {"contents": "read", "actions": "read", "checks": "read", "id-token": "write"}
             )
@@ -1947,7 +1948,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         ]
         executable = shutil.which("bash")
         assert executable
-        for case in ("failure", "broker-cancel", "expiry-controller-loss"):
+        for case in ("broker-cancel", "expiry-controller-loss", "failure"):
             job = jobs["g06-operating-" + case]
             self.assertRegex(job["if"], r"^\$\{\{\s*!cancelled\(\)\s*&&")
             guard = job["if"].removeprefix("${{").removesuffix("}}").strip()
@@ -2017,7 +2018,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             )
             needs = {f"needs.{name}.result": "success" for name in job["needs"]}
             blocked = [
-                ({"event.before": prelease_operating_before, key: result}, False)
+                ({"event.before": before, key: result}, False)
+                for before in (prelease_operating_before, result_overlap_before)
                 for key in needs
                 for result in ("failure", "cancelled", "skipped")
             ]
