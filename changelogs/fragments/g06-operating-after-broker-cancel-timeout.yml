@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Allow the protected operating checks to resume from the Main revision where broker cancellation timed out.
