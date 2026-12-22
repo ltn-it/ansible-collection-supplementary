@@ -1087,7 +1087,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@02b2fb5ff465a7a31f9b71a038a4a625b7c87719
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@a25bf35b5826eafb307fa02b27c9c1eb65d41f6f
     with:
       profile: operating
       operating-case: failure
@@ -1176,7 +1176,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@02b2fb5ff465a7a31f9b71a038a4a625b7c87719
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@a25bf35b5826eafb307fa02b27c9c1eb65d41f6f
     with:
       profile: operating
       operating-case: broker-cancel
@@ -1265,7 +1265,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@02b2fb5ff465a7a31f9b71a038a4a625b7c87719
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@a25bf35b5826eafb307fa02b27c9c1eb65d41f6f
     with:
       profile: operating
       operating-case: expiry-controller-loss
