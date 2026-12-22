@@ -25,7 +25,7 @@ PINNED_USE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
-G06_OPERATING_VALIDATION_MAIN = "17b9a62a8aa6dfd4de0511b32fadec50c2a6cfb8"
+G06_OPERATING_VALIDATION_MAIN = "a25bf35b5826eafb307fa02b27c9c1eb65d41f6f"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -505,6 +505,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "c3d1db8a9eac54a13200a8eedfc3132eeec76835",
             "598475acd9d4a10f3e4defb77f2fba84609be3bd",
             "faf06f3c50267a40f724d546bad37db86e8e1752",
+            "556cd873dbbd60a529de58f3bce8c35c6d822e7f",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1325,6 +1326,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.event.before == 'c3d1db8a9eac54a13200a8eedfc3132eeec76835'",
                 "github.event.before == '598475acd9d4a10f3e4defb77f2fba84609be3bd'",
                 "github.event.before == 'faf06f3c50267a40f724d546bad37db86e8e1752'",
+                "github.event.before == '556cd873dbbd60a529de58f3bce8c35c6d822e7f'",
                 "github.actor_id == '76040632'",
                 "github.actor_id == '247824904'",
                 "github.triggering_actor == github.actor",
@@ -1416,6 +1418,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         preseal_expiry_before = "c3d1db8a9eac54a13200a8eedfc3132eeec76835"
         verified_stop_before = "598475acd9d4a10f3e4defb77f2fba84609be3bd"
         result_overlap_before = "faf06f3c50267a40f724d546bad37db86e8e1752"
+        broker_cancel_timeout_before = "556cd873dbbd60a529de58f3bce8c35c6d822e7f"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1440,18 +1443,21 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ({"event.before": preseal_expiry_before}, True),
             ({"event.before": verified_stop_before}, True),
             ({"event.before": result_overlap_before}, True),
+            ({"event.before": broker_cancel_timeout_before}, True),
             ({"event.before": terminal_operating_failure, "run_attempt": "2"}, False),
             ({"event.before": terminal_operating_observer, "run_attempt": "2"}, False),
             ({"event.before": hosted_refusal_before, "run_attempt": "2"}, False),
             ({"event.before": preseal_expiry_before, "run_attempt": "2"}, False),
             ({"event.before": verified_stop_before, "run_attempt": "2"}, False),
             ({"event.before": result_overlap_before, "run_attempt": "2"}, False),
+            ({"event.before": broker_cancel_timeout_before, "run_attempt": "2"}, False),
             ({"event.before": terminal_operating_failure, "event_name": "workflow_dispatch"}, False),
             ({"event.before": terminal_operating_observer, "event_name": "workflow_dispatch"}, False),
             ({"event.before": hosted_refusal_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": preseal_expiry_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": verified_stop_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": result_overlap_before, "event_name": "workflow_dispatch"}, False),
+            ({"event.before": broker_cancel_timeout_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": prelease_operating_before, "run_attempt": "2"}, False),
             ({"event.before": prelease_operating_before, "event_name": "workflow_dispatch"}, False),
             ({"event.before": skipped_operating_before[:-1] + "5"}, False),
@@ -2013,13 +2019,14 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     preseal_expiry_before,
                     verified_stop_before,
                     result_overlap_before,
+                    broker_cancel_timeout_before,
                 ],
                 windows,
             )
             needs = {f"needs.{name}.result": "success" for name in job["needs"]}
             blocked = [
                 ({"event.before": before, key: result}, False)
-                for before in (prelease_operating_before, result_overlap_before)
+                for before in (prelease_operating_before, result_overlap_before, broker_cancel_timeout_before)
                 for key in needs
                 for result in ("failure", "cancelled", "skipped")
             ]
