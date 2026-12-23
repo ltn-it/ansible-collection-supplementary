@@ -2822,7 +2822,7 @@ jobs:
     if: >-
       github.repository == 'ltn-it/ansible-collection-supplementary' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == 'ad0c015903384363c5108f227b03762294020c35' &&
+      github.event.before == 'c8ef1aaff1be3aee9d5d4015f48705b004cb2373' &&
       github.run_attempt == 1 && github.triggering_actor == github.actor &&
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904'))
@@ -2831,4 +2831,4 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/g06-network-poc.yml@d780d59532bf504f75591564df8bda3b2a20bfd5
+    uses: ltn-it/modulix-validation/.github/workflows/g06-network-poc.yml@c0a313da3723d0e5678782dba20942e17f274358
