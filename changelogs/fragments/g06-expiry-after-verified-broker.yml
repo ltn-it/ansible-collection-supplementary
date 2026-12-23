@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    Continue the protected G06 operating cases from the original verified broker
+    result, with controller-loss expiry still required before the failure drill.
