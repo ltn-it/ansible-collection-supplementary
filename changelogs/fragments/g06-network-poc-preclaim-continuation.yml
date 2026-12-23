@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - Bind the protected network proof to the verified pre-claim predecessor on
+    Runner01.
