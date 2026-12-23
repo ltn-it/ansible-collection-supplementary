@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Bind the protected network POC follow-up to the exact original pre-claim Main run.
