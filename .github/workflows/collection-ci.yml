@@ -2816,3 +2816,19 @@ jobs:
           else
             test "$RELEASE_SECURITY_RESULT" = skipped
           fi
+
+  g06-network-poc:
+    name: G06 network POC
+    if: >-
+      github.repository == 'ltn-it/ansible-collection-supplementary' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.before == '3dc0001a2e1a9bc5e34795341ff7f16ec23a8a2f' &&
+      github.run_attempt == 1 && github.triggering_actor == github.actor &&
+      ((github.actor == 'litroc' && github.actor_id == '76040632') ||
+       (github.actor == 'litdeg' && github.actor_id == '247824904'))
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      id-token: write
+    uses: ltn-it/modulix-validation/.github/workflows/g06-network-poc.yml@0e8bcea3d645d934beba1d7e63cf4d566d445340
