@@ -506,6 +506,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "598475acd9d4a10f3e4defb77f2fba84609be3bd",
             "faf06f3c50267a40f724d546bad37db86e8e1752",
             "556cd873dbbd60a529de58f3bce8c35c6d822e7f",
+            "3863a280471c47aeddde0db9c495221c6c43cc35",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1419,6 +1420,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         verified_stop_before = "598475acd9d4a10f3e4defb77f2fba84609be3bd"
         result_overlap_before = "faf06f3c50267a40f724d546bad37db86e8e1752"
         broker_cancel_timeout_before = "556cd873dbbd60a529de58f3bce8c35c6d822e7f"
+        verified_broker_before = "3863a280471c47aeddde0db9c495221c6c43cc35"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1960,7 +1962,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             guard = job["if"].removeprefix("${{").removesuffix("}}").strip()
             windows = re.findall(r"github\.event\.before == '([0-9a-f]{40})'", guard)
             self.assertEqual(
-                [
+                ([verified_broker_before] if case == "expiry-controller-loss" else [])
+                + [
                     original,
                     followup,
                     preauth_followup,
@@ -2020,7 +2023,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     verified_stop_before,
                     result_overlap_before,
                     broker_cancel_timeout_before,
-                ],
+                ]
+                + ([verified_broker_before] if case != "broker-cancel" else []),
                 windows,
             )
             needs = {f"needs.{name}.result": "success" for name in job["needs"]}
@@ -2030,7 +2034,32 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 for key in needs
                 for result in ("failure", "cancelled", "skipped")
             ]
-            for changes, wanted in examples + blocked:
+            continued = [
+                ({"event.before": verified_broker_before}, case == "failure"),
+                ({"event.before": verified_broker_before, "run_attempt": "2"}, False),
+                ({"event.before": verified_broker_before, "triggering_actor": "litdeg"}, False),
+            ]
+            if case == "expiry-controller-loss":
+                broker = "needs.g06-operating-broker-cancel.result"
+                continued.extend(
+                    [
+                        ({"event.before": verified_broker_before, broker: "skipped"}, True),
+                        ({"event.before": verified_broker_before, broker: "failure"}, False),
+                        ({"event.before": verified_broker_before, broker: "cancelled"}, False),
+                        ({"event.before": verified_broker_before, broker: "skipped", "run_attempt": "2"}, False),
+                    ]
+                )
+            if case == "failure":
+                continued.append(
+                    (
+                        {
+                            "event.before": verified_broker_before,
+                            "needs.g06-operating-expiry-controller-loss.result": "failure",
+                        },
+                        False,
+                    )
+                )
+            for changes, wanted in examples + blocked + continued:
                 with self.subTest(case=case, changes=changes):
                     values = baseline | needs | changes
                     guard_with_status = guard.replace("!cancelled()", "! -n '" + values.get("cancelled", "") + "'")
