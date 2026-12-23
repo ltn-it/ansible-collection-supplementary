@@ -26,6 +26,7 @@ PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
 G06_OPERATING_VALIDATION_MAIN = "a25bf35b5826eafb307fa02b27c9c1eb65d41f6f"
+G06_REMAINING_OPERATING_VALIDATION_MAIN = "dfb64c105845b97ee971636894744ea0c1575a0b"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -1302,10 +1303,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
     def test_operating_cases_are_closed_transition_serial_and_separate_from_business_profiles(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         previous = None
-        callee = (
-            "ltn-it/modulix-validation/.github/workflows/"
-            f"collection-quality-profile-isolated.yml@{G06_OPERATING_VALIDATION_MAIN}"
-        )
+        reusable = "ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@"
         for case in ("broker-cancel", "expiry-controller-loss", "failure"):
             name = "g06-operating-" + case
             job = jobs[name]
@@ -1333,12 +1331,13 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.triggering_actor == github.actor",
             ):
                 self.assertIn(required, guard)
-            self.assertEqual(job["uses"], callee)
-            expected_needs = (
-                ["build-install", "heavy", "acceptance", previous]
-                if previous
-                else ["build-install", "tiny", "heavy", "acceptance"]
-            )
+            pin = G06_OPERATING_VALIDATION_MAIN if case == "broker-cancel" else G06_REMAINING_OPERATING_VALIDATION_MAIN
+            self.assertEqual(job["uses"], reusable + pin)
+            expected_needs = ["build-install", "heavy", "acceptance"]
+            if case != "failure":
+                expected_needs.insert(1, "tiny")
+            if previous:
+                expected_needs.append(previous)
             self.assertEqual(job["needs"], expected_needs)
             self.assertCountEqual(re.findall(r"needs\.([a-z0-9-]+)\.result == 'success'", guard), expected_needs)
             self.assertEqual(
@@ -1357,8 +1356,11 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertNotIn("secrets", job)
             self.assertNotIn("continue-on-error", job)
             previous = name
-        self.assertNotEqual(callee, jobs["heavy-cells"]["uses"])
-        self.assertNotEqual(callee, jobs["acceptance-cells"]["uses"])
+        for separate in ("heavy-cells", "acceptance-cells"):
+            self.assertNotIn(
+                jobs[separate]["uses"],
+                {reusable + G06_OPERATING_VALIDATION_MAIN, reusable + G06_REMAINING_OPERATING_VALIDATION_MAIN},
+            )
 
     def test_operating_windows_execute_only_original_or_exact_functional_followup_guards(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
@@ -2041,6 +2043,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             ]
             if case == "expiry-controller-loss":
                 broker = "needs.g06-operating-broker-cancel.result"
+                self.assertIn("tiny", job["needs"])
                 continued.extend(
                     [
                         ({"event.before": verified_broker_before, broker: "skipped"}, True),
@@ -2048,6 +2051,10 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                         ({"event.before": verified_broker_before, broker: "cancelled"}, False),
                         ({"event.before": verified_broker_before, broker: "skipped", "run_attempt": "2"}, False),
                     ]
+                )
+                continued.extend(
+                    ({"event.before": verified_broker_before, broker: "skipped", "needs.tiny.result": result}, False)
+                    for result in ("failure", "cancelled", "skipped")
                 )
             if case == "failure":
                 continued.append(

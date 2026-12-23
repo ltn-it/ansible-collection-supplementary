@@ -1089,7 +1089,7 @@ jobs:
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@a25bf35b5826eafb307fa02b27c9c1eb65d41f6f
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@dfb64c105845b97ee971636894744ea0c1575a0b
     with:
       profile: operating
       operating-case: failure
@@ -1193,6 +1193,7 @@ jobs:
     if: >-
       ${{ !cancelled() &&
       needs.build-install.result == 'success' &&
+      needs.tiny.result == 'success' &&
       needs.heavy.result == 'success' &&
       needs.acceptance.result == 'success' &&
       ((needs.g06-operating-broker-cancel.result == 'success' &&
@@ -1265,13 +1266,13 @@ jobs:
       ((github.actor == 'litroc' && github.actor_id == '76040632') ||
        (github.actor == 'litdeg' && github.actor_id == '247824904')) &&
       github.triggering_actor == github.actor }}
-    needs: [build-install, heavy, acceptance, g06-operating-broker-cancel]
+    needs: [build-install, tiny, heavy, acceptance, g06-operating-broker-cancel]
     permissions:
       contents: read
       actions: read
       checks: read
       id-token: write
-    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@a25bf35b5826eafb307fa02b27c9c1eb65d41f6f
+    uses: ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@dfb64c105845b97ee971636894744ea0c1575a0b
     with:
       profile: operating
       operating-case: expiry-controller-loss
