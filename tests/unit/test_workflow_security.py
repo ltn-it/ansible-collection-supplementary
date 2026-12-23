@@ -26,6 +26,7 @@ PINNED_DOCKER_USE = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
 C47_VALIDATION_MAIN = "4d3747b86d39469aa10dd614014ede3ea1b3d33d"
 C46_VALIDATION_MAIN = "cab06c6cf491befb696f79652c458bfdb3ac55ea"
 G06_OPERATING_VALIDATION_MAIN = "a25bf35b5826eafb307fa02b27c9c1eb65d41f6f"
+G06_REMAINING_OPERATING_VALIDATION_MAIN = "dfb64c105845b97ee971636894744ea0c1575a0b"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -506,6 +507,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             "598475acd9d4a10f3e4defb77f2fba84609be3bd",
             "faf06f3c50267a40f724d546bad37db86e8e1752",
             "556cd873dbbd60a529de58f3bce8c35c6d822e7f",
+            "3863a280471c47aeddde0db9c495221c6c43cc35",
         )
         self.assertEqual(
             "${{ steps.c60-heavy-only.outputs.operating_only }}",
@@ -1301,10 +1303,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
     def test_operating_cases_are_closed_transition_serial_and_separate_from_business_profiles(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
         previous = None
-        callee = (
-            "ltn-it/modulix-validation/.github/workflows/"
-            f"collection-quality-profile-isolated.yml@{G06_OPERATING_VALIDATION_MAIN}"
-        )
+        reusable = "ltn-it/modulix-validation/.github/workflows/collection-quality-profile-isolated.yml@"
         for case in ("broker-cancel", "expiry-controller-loss", "failure"):
             name = "g06-operating-" + case
             job = jobs[name]
@@ -1332,12 +1331,13 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 "github.triggering_actor == github.actor",
             ):
                 self.assertIn(required, guard)
-            self.assertEqual(job["uses"], callee)
-            expected_needs = (
-                ["build-install", "heavy", "acceptance", previous]
-                if previous
-                else ["build-install", "tiny", "heavy", "acceptance"]
-            )
+            pin = G06_OPERATING_VALIDATION_MAIN if case == "broker-cancel" else G06_REMAINING_OPERATING_VALIDATION_MAIN
+            self.assertEqual(job["uses"], reusable + pin)
+            expected_needs = ["build-install", "heavy", "acceptance"]
+            if case != "failure":
+                expected_needs.insert(1, "tiny")
+            if previous:
+                expected_needs.append(previous)
             self.assertEqual(job["needs"], expected_needs)
             self.assertCountEqual(re.findall(r"needs\.([a-z0-9-]+)\.result == 'success'", guard), expected_needs)
             self.assertEqual(
@@ -1356,8 +1356,11 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             self.assertNotIn("secrets", job)
             self.assertNotIn("continue-on-error", job)
             previous = name
-        self.assertNotEqual(callee, jobs["heavy-cells"]["uses"])
-        self.assertNotEqual(callee, jobs["acceptance-cells"]["uses"])
+        for separate in ("heavy-cells", "acceptance-cells"):
+            self.assertNotIn(
+                jobs[separate]["uses"],
+                {reusable + G06_OPERATING_VALIDATION_MAIN, reusable + G06_REMAINING_OPERATING_VALIDATION_MAIN},
+            )
 
     def test_operating_windows_execute_only_original_or_exact_functional_followup_guards(self) -> None:
         jobs = load_yaml(WORKFLOWS / "collection-ci.yml")["jobs"]
@@ -1419,6 +1422,7 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
         verified_stop_before = "598475acd9d4a10f3e4defb77f2fba84609be3bd"
         result_overlap_before = "faf06f3c50267a40f724d546bad37db86e8e1752"
         broker_cancel_timeout_before = "556cd873dbbd60a529de58f3bce8c35c6d822e7f"
+        verified_broker_before = "3863a280471c47aeddde0db9c495221c6c43cc35"
         partial_preparation_failure = "86f3cb46e5856c4066cac14e73f46c3cefb8453e"
         baseline = {
             "repository": "ltn-it/ansible-collection-supplementary",
@@ -1960,7 +1964,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
             guard = job["if"].removeprefix("${{").removesuffix("}}").strip()
             windows = re.findall(r"github\.event\.before == '([0-9a-f]{40})'", guard)
             self.assertEqual(
-                [
+                ([verified_broker_before] if case == "expiry-controller-loss" else [])
+                + [
                     original,
                     followup,
                     preauth_followup,
@@ -2020,7 +2025,8 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                     verified_stop_before,
                     result_overlap_before,
                     broker_cancel_timeout_before,
-                ],
+                ]
+                + ([verified_broker_before] if case != "broker-cancel" else []),
                 windows,
             )
             needs = {f"needs.{name}.result": "success" for name in job["needs"]}
@@ -2030,7 +2036,37 @@ printf '%s\\n' "$REQUIRE_FRAGMENT" >"$TEST_CAPTURE"
                 for key in needs
                 for result in ("failure", "cancelled", "skipped")
             ]
-            for changes, wanted in examples + blocked:
+            continued = [
+                ({"event.before": verified_broker_before}, case == "failure"),
+                ({"event.before": verified_broker_before, "run_attempt": "2"}, False),
+                ({"event.before": verified_broker_before, "triggering_actor": "litdeg"}, False),
+            ]
+            if case == "expiry-controller-loss":
+                broker = "needs.g06-operating-broker-cancel.result"
+                self.assertIn("tiny", job["needs"])
+                continued.extend(
+                    [
+                        ({"event.before": verified_broker_before, broker: "skipped"}, True),
+                        ({"event.before": verified_broker_before, broker: "failure"}, False),
+                        ({"event.before": verified_broker_before, broker: "cancelled"}, False),
+                        ({"event.before": verified_broker_before, broker: "skipped", "run_attempt": "2"}, False),
+                    ]
+                )
+                continued.extend(
+                    ({"event.before": verified_broker_before, broker: "skipped", "needs.tiny.result": result}, False)
+                    for result in ("failure", "cancelled", "skipped")
+                )
+            if case == "failure":
+                continued.append(
+                    (
+                        {
+                            "event.before": verified_broker_before,
+                            "needs.g06-operating-expiry-controller-loss.result": "failure",
+                        },
+                        False,
+                    )
+                )
+            for changes, wanted in examples + blocked + continued:
                 with self.subTest(case=case, changes=changes):
                     values = baseline | needs | changes
                     guard_with_status = guard.replace("!cancelled()", "! -n '" + values.get("cancelled", "") + "'")
